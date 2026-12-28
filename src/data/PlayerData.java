@@ -10,13 +10,13 @@ import java.util.Map;
 public class PlayerData {
     private final List<Hero> heroes = new ArrayList<>();
     private final List<Hero> team = new ArrayList<>();
-    private int gems = 0;
+    private int gems = 1000;
     private int bestWave = 1;
     private final Map<Gear, Integer> gears = new EnumMap<>(Gear.class);
 
     public PlayerData() {
         // order: front, front, back, back, then reserves
-        for (String name : new String[]{"Luffy", "Naruto", "Zoro", "Goku", "Gojo"}) {
+        for (String name : new String[]{"Tanjiro", "Killua", "Gon", "Light", "L"}) {
             heroes.add(HeroPool.create(name));
         }
         arrangeTeam();
