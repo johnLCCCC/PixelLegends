@@ -30,6 +30,7 @@ public class BattlePanel extends JPanel {
     private boolean paused = false;
     private double speed = 1;
     private int ticks = 0;
+    private SummonPanel summonPopup;
 
     public BattlePanel(PlayerData player) {
         this.player = player;
@@ -44,6 +45,11 @@ public class BattlePanel extends JPanel {
         popup.setVisible(false);
         add(popup);
 
+        summonPopup = new SummonPanel(player);
+        summonPopup.setBounds(60, 30, 580, 340);
+        summonPopup.setVisible(false);
+        add(summonPopup);
+
         addMenuButtons();
         addSpeedButtons();
 
@@ -55,6 +61,8 @@ public class BattlePanel extends JPanel {
                     ticks--;
                 }
             }
+            if(summonPopup.isVisible()) summonPopup.update();
+
             repaint();
         }).start();
     }
@@ -75,11 +83,17 @@ public class BattlePanel extends JPanel {
         storage.addActionListener(e -> {
             popup.refresh();
             popup.setVisible(!popup.isVisible());
+            summonPopup.setVisible(false);
         });
 
         // these two do nothing yet
         menuButton("SHOP", new Color(195, 60, 135), 10, 370, 70, 65);
-        menuButton("SUMMON", new Color(215, 165, 40), 612, 375, 80, 65);
+        JButton summon = menuButton("SUMMON", new Color(215, 165, 40), 612, 375, 80, 65);
+        summon.addActionListener(e -> {
+            popup.setVisible(false);
+            summonPopup.update();
+            summonPopup.setVisible(true);
+        });
     }
 
     private void addSpeedButtons() {
@@ -250,8 +264,10 @@ public class BattlePanel extends JPanel {
         for (Hero h : battle.getHeroes()) {
             g.setColor(new Color(60, 50, 110));
             g.fillRect(x, 378, 125, 66);
-            g.setColor(new Color(215, 175, 55));
+            g.setColor(h.getRarity().color);
             g.drawRect(x, 378, 125, 66);
+            g.drawRect(x + 1, 379, 123, 64);
+            g.drawRect(x + 2, 380, 121, 62); // 3px thick
 
             Image img = sprite(h);
             if (img != null) {

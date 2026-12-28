@@ -1,9 +1,16 @@
 package system;
 
+import data.HeroPool;
 import data.PlayerData;
 import entity.Hero;
 import java.io.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
+import data.HeroPool;
+import java.util.ArrayList;
+import java.util.List;
+
 
 public class SaveManager {
     private static final File FILE = new File("saves/save.properties");
@@ -41,19 +48,16 @@ public class SaveManager {
         player.addGems(Integer.parseInt(p.getProperty("gems", "0")));
         player.recordWave(Integer.parseInt(p.getProperty("bestWave", "1")));
 
-        for (Hero h : player.getHeroes()) {
-            int level = Integer.parseInt(p.getProperty(h.getName() + ".level", "1"));
-            while (h.getLevel() < Math.min(level, Hero.MAX_LEVEL)) h.levelUp();
-        }
-
-        for (int i = 0; i < player.getHeroes().size(); i++) {
+        List<Hero> saved = new ArrayList<>();
+        for (int i = 0; p.getProperty("slot" + i) != null; i++) {
             String name = p.getProperty("slot" + i);
-            for (Hero h : player.getHeroes()) {
-                if (h.getName().equals(name)) {
-                    player.swapIn(h, i);
-                    break;
-                }
-            }
+            if (!HeroPool.exists(name)) continue; // old or renamed hero
+
+            Hero h = HeroPool.create(name);
+            int level = Integer.parseInt(p.getProperty(name + ".level", "1"));
+            while (h.getLevel() < Math.min(level, Hero.MAX_LEVEL)) h.levelUp();
+            saved.add(h);
         }
+        player.restore(saved);
     }
 }

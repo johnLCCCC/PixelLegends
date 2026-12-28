@@ -109,7 +109,7 @@ public class StoragePanel extends JPanel {
         card.setHorizontalTextPosition(SwingConstants.CENTER);
         card.setVerticalTextPosition(SwingConstants.BOTTOM);
         card.setMargin(new Insets(2, 2, 2, 2));
-        card.setBorder(BorderFactory.createLineBorder(BLUE, 2));
+        card.setBorder(BorderFactory.createLineBorder(h.getRarity().color, 3));
         card.addActionListener(e -> showHero(h));
         return card;
     }

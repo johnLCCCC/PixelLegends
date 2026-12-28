@@ -2,55 +2,83 @@ package data;
 
 import entity.Hero;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class PlayerData {
     private final List<Hero> heroes = new ArrayList<>();
+    private final List<Hero> team = new ArrayList<>();
     private int gems = 0;
     private int bestWave = 1;
 
     public PlayerData() {
-        // order: front, front, back, back
-        heroes.add(new Hero("Luffy", Rarity.RARE, "Tank", "Water", 150, 10, 40, 250, 150));
-        heroes.add(new Hero("Naruto", Rarity.RARE, "Fighter", "Fire", 150, 10, 40, 250, 300));
-        heroes.add(new Hero("Zoro", Rarity.EPIC, "Ranged", "Nature", 80, 18, 50, 100, 150));
-        heroes.add(new Hero("Goku", Rarity.EPIC, "Ranged", "Light", 80, 18, 50, 100, 300));
-        heroes.add(new Hero("Gojo", Rarity.LEGENDARY, "Fighter", "Dark", 200, 22, 40, 0, 0));
-
+        // order: front, front, back, back, then reserves
+        for (String name : new String[]{"Luffy", "Naruto", "Zoro", "Goku", "Gojo"}) {
+            heroes.add(HeroPool.create(name));
+        }
         arrangeTeam();
     }
 
-    public boolean upgrade(Hero hero) {
-        if (hero.isMaxLevel() || gems < hero.getUpgradeCost()) return false;
-        gems -= hero.getUpgradeCost();
-        hero.levelUp();
-        return true;
+    private void arrangeTeam() {
+        int[][] spots = {{275, 235}, {230, 305}, {150, 235}, {105, 305}};
+        team.clear();
+        for (int i = 0; i < 4; i++) {
+            heroes.get(i).setPosition(spots[i][0], spots[i][1]);
+            team.add(heroes.get(i));
+        }
     }
 
     public void swapIn(Hero hero, int slot) {
-        java.util.Collections.swap(heroes, heroes.indexOf(hero), slot);
+        Collections.swap(heroes, heroes.indexOf(hero), slot);
         arrangeTeam();
         hero.heal();
     }
 
-    private void arrangeTeam() {
-        // top front, bottom front, top back, bottom back
-        int[][] spots = {{275, 235}, {230, 305}, {150, 235}, {105, 305}};
-        for (int i = 0; i < 4; i++) {
-            heroes.get(i).setPosition(spots[i][0], spots[i][1]);
+    public Hero find(String name) {
+        for (Hero h : heroes) {
+            if (h.getName().equals(name)) return h;
         }
+        return null; // not owned
+    }
+
+    public void addHero(Hero hero) { heroes.add(hero); }
+
+    public boolean spendGems(int amount) {
+        if (gems < amount) return false;
+        gems -= amount;
+        return true;
+    }
+
+    public boolean upgrade(Hero hero) {
+        if (hero.isMaxLevel() || !spendGems(hero.getUpgradeCost())) return false;
+        hero.levelUp();
+        return true;
     }
 
     public int getTeamPower() {
         int total = 0;
-        for(Hero h : getTeam()) total += h.getPower();
+        for (Hero h : team) total += h.getPower();
         return total;
     }
 
-    public int getBestWave() { return bestWave; }
-    public void recordWave(int wave) { bestWave = Math.max(bestWave, wave); }
-    public int getGems() { return gems; }
+    public void restore(List<Hero> saved) {
+    // keep any starter that the save doesn't have
+        for (Hero starter : heroes) {
+            boolean found = false;
+            for (Hero h : saved) {
+                if (h.getName().equals(starter.getName())) found = true;
+            }
+            if (!found) saved.add(starter);
+        }
+        heroes.clear();
+        heroes.addAll(saved);
+        arrangeTeam();
+    }
+
     public void addGems(int amount) { gems += amount; }
+    public int getGems() { return gems; }
+    public void recordWave(int wave) { bestWave = Math.max(bestWave, wave); }
+    public int getBestWave() { return bestWave; }
     public List<Hero> getHeroes() { return heroes; }
-    public List<Hero> getTeam() { return heroes.subList(0, 4); }
+    public List<Hero> getTeam() { return team; }
 }
