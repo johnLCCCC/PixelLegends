@@ -128,7 +128,7 @@ public class StoragePanel extends JPanel {
             label("Element: " + h.getElement(), 14),
             label("HP: " + h.getMaxHp(), 14),
             label("ATK: " + h.getAttack(), 14),
-            label("PWR: " + (h.getMaxHp() + h.getAttack() * 5), 14),
+            label("PWR: " + h.getPower(), + 14),
             swapButton(h),
             upgradeButton(h),
             label("Gems: " + player.getGems(), 14)
@@ -163,6 +163,11 @@ public class StoragePanel extends JPanel {
             if (player.upgrade(h)) refresh();
             else JOptionPane.showMessageDialog(this, "Not enough gems");
         });
+
+        if(h.isMaxLevel()) {
+            b.setText("MAX LEVEL");
+            b.setEnabled(false);
+        }
         return b;
     }
 

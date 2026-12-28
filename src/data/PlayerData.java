@@ -21,7 +21,7 @@ public class PlayerData {
     }
 
     public boolean upgrade(Hero hero) {
-        if (gems < hero.getUpgradeCost()) return false;
+        if (hero.isMaxLevel() || gems < hero.getUpgradeCost()) return false;
         gems -= hero.getUpgradeCost();
         hero.levelUp();
         return true;
@@ -39,6 +39,12 @@ public class PlayerData {
         for (int i = 0; i < 4; i++) {
             heroes.get(i).setPosition(spots[i][0], spots[i][1]);
         }
+    }
+
+    public int getTeamPower() {
+        int total = 0;
+        for(Hero h : getTeam()) total += h.getPower();
+        return total;
     }
 
     public int getBestWave() { return bestWave; }

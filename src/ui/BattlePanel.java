@@ -166,16 +166,16 @@ public class BattlePanel extends JPanel {
 
     private void drawHeader(Graphics g) {
         g.setColor(new Color(60, 50, 110));
-        g.fillRect(260, 8, 180, 62);
+        g.fillRect(230, 8, 240, 62);
         g.setColor(new Color(215, 175, 55));
-        g.drawRect(260, 8, 180, 62);
+        g.drawRect(230, 8, 240, 62);
 
         int left = 10 - battle.getWave() % 10;
         String bossText = (left == 10) ? "BOSS!" : "BOSS IN " + left;
 
         drawCentered(g, "WAVE " + battle.getWave(), 40, 28, new Color(255, 210, 80));
-        drawCentered(g, "BEST " + player.getBestWave() + "  |  " + bossText,
-                60, 13, Color.LIGHT_GRAY);
+        drawCentered(g, "BEST " + player.getBestWave() + "  |  " + bossText 
+                + " | PWR " + player.getTeamPower(), 60, 13, Color.LIGHT_GRAY);
 
         g.setFont(new Font("Arial", Font.BOLD, 18));
         g.setColor(Color.WHITE);
@@ -249,30 +249,30 @@ public class BattlePanel extends JPanel {
         int x = 90;
         for (Hero h : battle.getHeroes()) {
             g.setColor(new Color(60, 50, 110));
-            g.fillRect(x, 378, 125, 62);
+            g.fillRect(x, 378, 125, 66);
             g.setColor(new Color(215, 175, 55));
-            g.drawRect(x, 378, 125, 62);
+            g.drawRect(x, 378, 125, 66);
 
-            // face: crop the top part of the sprite
             Image img = sprite(h);
             if (img != null) {
                 int w = img.getWidth(null);
                 int side = Math.min(w, img.getHeight(null) * 6 / 10);
                 int sx = (w - side) / 2;
-                g.drawImage(img, x + 4, 384, x + 54, 434, sx, 0, sx + side, side, null);
+                g.drawImage(img, x + 4, 386, x + 54, 436, sx, 0, sx + side, side, null);
             } else {
                 g.setColor(h.getColor());
-                g.fillRect(x + 4, 384, 50, 50);
+                g.fillRect(x + 4, 386, 50, 50);
             }
 
-            g.setFont(new Font("Arial", Font.BOLD, 14));
+            g.setFont(new Font("Arial", Font.BOLD, 12));
             g.setColor(Color.WHITE);
-            g.drawString(h.getName(), x + 60, 397);
+            g.drawString(h.getName(), x + 58, 393);
             g.setFont(new Font("Arial", Font.PLAIN, 11));
             g.setColor(Color.LIGHT_GRAY);
-            g.drawString("Lv." + h.getLevel(), x + 60, 412);
+            g.drawString("Lv." + h.getLevel(), x + 58, 408);
 
-            drawManaBar(g, h, x + 58, 433, 63);
+            drawHpBar(g, h, x + 58, 415, 63);   // HP with numbers
+            drawManaBar(g, h, x + 58, 431, 63); // blue bar below it
             x += 129;
         }
     }

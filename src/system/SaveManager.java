@@ -43,7 +43,7 @@ public class SaveManager {
 
         for (Hero h : player.getHeroes()) {
             int level = Integer.parseInt(p.getProperty(h.getName() + ".level", "1"));
-            while (h.getLevel() < level) h.levelUp();
+            while (h.getLevel() < Math.min(level, Hero.MAX_LEVEL)) h.levelUp();
         }
 
         for (int i = 0; i < player.getHeroes().size(); i++) {
