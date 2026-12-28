@@ -7,8 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.swing.*;
 import util.SpriteLoader;
-import data.Gear;
-import java.util.List;
 
 public class StoragePanel extends JPanel {
     private static final Color BG = new Color(40, 32, 80);
@@ -21,8 +19,7 @@ public class StoragePanel extends JPanel {
     private final JPanel holder = new JPanel(new BorderLayout());
     private final Map<String, Image> sprites = new HashMap<>();
     private Hero selected;
-    private final JPanel gearHolder = new JPanel(new BorderLayout());
-    private Hero gearTarget;
+    private GearPanel gearPanel;
 
     public StoragePanel(PlayerData player, Runnable goBack) {
         this.player = player;
@@ -37,9 +34,8 @@ public class StoragePanel extends JPanel {
         holder.add(heroesPage());
         pages.add(holder, "Heroes");
         pages.add(label("No pets yet", 18), "Pets");
-        gearHolder.setOpaque(false);
-        gearHolder.add(gearsPage());
-        pages.add(gearHolder, "Gears");
+        gearPanel = new GearPanel(player, this::refresh);
+        pages.add(gearPanel, "Gears");
 
         JPanel tabs = new JPanel(new GridLayout(1, 4, 8, 0));
         tabs.setOpaque(false);
@@ -63,7 +59,7 @@ public class StoragePanel extends JPanel {
         showHero(keep);
         holder.revalidate();
         holder.repaint();
-        refreshGears();
+        gearPanel.refresh();
     }
 
     private JPanel heroesPage() {
@@ -84,7 +80,9 @@ public class StoragePanel extends JPanel {
 
         JPanel grid = new JPanel(new GridLayout(0, 5, 6, 6));
         grid.setBackground(BG);
-        for (Hero h : player.getHeroes()) {
+        java.util.List<Hero> sorted = new java.util.ArrayList<>(player.getHeroes());
+        sorted.sort((a, b) -> b.getRarity().compareTo(a.getRarity()));
+        for (Hero h : sorted) {
             JButton card = heroCard(h, 55);
             card.setPreferredSize(new Dimension(80, 90));
             grid.add(card);
@@ -132,7 +130,7 @@ public class StoragePanel extends JPanel {
             portrait,
             label("\u2605".repeat(h.getRarity().stars), 16),
             label("Lv." + h.getLevel() + "  " + h.getRole(), 14),
-            label(h.getElement() + " | " + h.getGear().label, 13),
+            label(h.getElement() + " | Gear " + h.getGearCount() + "/2", 13),
             label("HP: " + h.getMaxHp(), 14),
             label("ATK: " + h.getAttack(), 14),
             label("PWR: " + h.getPower(), + 14),
@@ -235,68 +233,5 @@ public class StoragePanel extends JPanel {
         b.setBorderPainted(true);
         b.setFocusPainted(false);
         return b;
-    }
-        private void refreshGears() {
-        gearHolder.removeAll();
-        gearHolder.add(gearsPage());
-        gearHolder.revalidate();
-        gearHolder.repaint();
-    }
-
-    private JPanel gearsPage() {
-        List<Hero> heroes = player.getHeroes();
-        if (!heroes.contains(gearTarget)) gearTarget = heroes.get(0);
-
-        JComboBox<String> picker = new JComboBox<>();
-        for (Hero h : heroes) picker.addItem(h.getName());
-        picker.setSelectedIndex(heroes.indexOf(gearTarget));
-        picker.addActionListener(e -> {
-            gearTarget = heroes.get(picker.getSelectedIndex());
-            refreshGears();
-        });
-
-        JButton remove = button("Remove gear", new Color(190, 50, 60));
-        remove.setEnabled(gearTarget.getGear() != Gear.NONE);
-        remove.addActionListener(e -> {
-            player.equip(gearTarget, Gear.NONE);
-            refresh();
-        });
-
-        JPanel top = new JPanel();
-        top.setBackground(BG);
-        top.add(label("Equip on:", 14));
-        top.add(picker);
-        top.add(label("Wearing: " + gearTarget.getGear().label, 14));
-        top.add(remove);
-
-        JPanel grid = new JPanel(new GridLayout(2, 3, 8, 8));
-        grid.setBackground(BG);
-        for (Gear g : Gear.values()) {
-            if (g == Gear.NONE || player.getGearCount(g) == 0) continue;
-            int free = player.getFreeGear(g);
-
-            JButton card = button("<html><center><b>" + g.label + "</b><br>"
-                    + g.rarity + "<br>+" + g.boost + "% HP/ATK<br>Owned "
-                    + player.getGearCount(g) + " | Free " + free
-                    + "</center></html>", BOX);
-            card.setBorder(BorderFactory.createLineBorder(g.rarity.color, 3));
-            card.setEnabled(free > 0 && gearTarget.getGear() != g);
-            card.addActionListener(e -> {
-                if (player.equip(gearTarget, g)) refresh();
-            });
-            grid.add(card);
-        }
-
-        JPanel page = new JPanel(new BorderLayout(0, 8));
-        page.setBackground(BG);
-        page.add(top, BorderLayout.NORTH);
-        if (grid.getComponentCount() == 0) {
-            page.removeAll(); // hide the hero picker too
-            page.add(label("No gears yet. Win raids to get some!", 16),
-                    BorderLayout.CENTER);
-        } else {
-            page.add(grid, BorderLayout.CENTER);
-        }
-        return page;
     }
 }

@@ -14,6 +14,7 @@ public abstract class Unit {
     private int reflectTimer = 0, skillTimer = 0;
     private String skillName = "";
     private static final int DASH = 8; // dash length in ticks, lower = faster
+    
 
     public Unit(String name, int hp, int attack, int cooldown, int x, int y) {
         this.name = name;
@@ -103,5 +104,7 @@ public abstract class Unit {
     public int getLastDamage() { return lastDamage; }
     public int getDamageTimer() { return damageTimer; }
     public int getCooldown() { return cooldown; }
+    public int targetCount() { return 1; }
+    public int damagePercent() { return 100; }
     
 }

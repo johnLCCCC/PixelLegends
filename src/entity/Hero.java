@@ -2,6 +2,7 @@ package entity;
 
 import data.Gear;
 import data.Rarity;
+import data.GearItem;
 
 public class Hero extends Unit {
     public static final int MAX_LEVEL = 50;
@@ -9,7 +10,7 @@ public class Hero extends Unit {
     private final Rarity rarity;
     private final String role, element;
     private int level = 1;
-    private Gear gear = Gear.NONE;
+    private final GearItem[] gears = new GearItem[2]; // left, right
 
     public Hero(String name, Rarity rarity, String role, String element,
                 int hp, int attack, int cooldown, int x, int y) {
@@ -21,20 +22,39 @@ public class Hero extends Unit {
 
     // stats including gear
     @Override
-    public int getMaxHp() { return maxHp * (100 + gear.boost) / 100; }
+    public int getMaxHp() { return maxHp * (100 + boost()) / 100; }
 
     @Override
-    public int getAttack() { return attack * (100 + gear.boost) / 100; }
+    public int getAttack() { return attack * (100 + boost()) / 100; }
 
     public int getPower() {
         return (int) ((getMaxHp() + getAttack() * 5) * rarity.powerMultiplier);
     }
 
-    public Gear getGear() { return gear; }
+    public GearItem getItem(int slot) { return gears[slot]; }
 
-    public void equip(Gear gear) {
-        this.gear = gear;
+    public void equip(int slot, GearItem item) {
+        gears[slot] = item;
         heal();
+    }
+
+    public boolean wears(Gear type) {
+        for (GearItem i : gears) {
+            if (i != null && i.type == type) return true;
+        }
+        return false;
+    }
+
+    public int getGearCount() {
+        return (gears[0] == null ? 0 : 1) + (gears[1] == null ? 0 : 1);
+    }
+
+    private int boost() {
+        int total = 0;
+        for (GearItem i : gears) {
+            if (i != null) total += i.boost();
+        }
+        return total;
     }
 
     public boolean isMaxLevel() { return level >= MAX_LEVEL; }

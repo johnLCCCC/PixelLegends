@@ -35,7 +35,9 @@ public enum Skill {
     RAGE("Rage", true) {
         public void use(Unit user, List<? extends Unit> allies,
                         List<? extends Unit> foes, Unit target) {
-            user.hit(target, user.getAttack() * 3 / 2);
+            for (Unit f : foes) {
+                user.hit(f, user.getAttack() * user.damagePercent() * 3 / 200);
+            }
         }
     };
 

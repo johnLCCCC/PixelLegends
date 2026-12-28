@@ -17,4 +17,10 @@ public class Enemy extends Unit {
 
     @Override
     public Skill getSkill() { return Skill.RAGE; }
+
+    @Override
+    public int targetCount() { return 2; }
+
+    @Override
+    public int damagePercent() { return 60; }
 }

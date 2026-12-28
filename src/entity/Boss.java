@@ -7,4 +7,10 @@ public class Boss extends Enemy {
 
     @Override
     public int getSpriteHeight() { return 200; }
+
+    @Override
+    public int targetCount() { return 4; }
+
+    @Override
+    public int damagePercent() { return 50; }
 }

@@ -86,32 +86,61 @@ public class SummonPanel extends JPanel {
     private void doSummon(int count) {
         if (player.getGems() < SummonSystem.COST * count) return;
 
-        results.removeAll();
-        results.setLayout(count == 1 ? new FlowLayout(FlowLayout.CENTER, 0, 50)
-                                     : new GridLayout(0, 5, 6, 6));
+        // group repeats by hero name
+        java.util.Map<String, Hero> heroes = new java.util.HashMap<>();
+        java.util.Map<String, Integer> times = new java.util.HashMap<>();
+        java.util.Map<String, Integer> refunds = new java.util.HashMap<>();
+        java.util.Set<String> fresh = new java.util.HashSet<>();
+
         for (int i = 0; i < count; i++) {
-            results.add(resultCard(SummonSystem.summon(player)));
+            SummonSystem.Result r = SummonSystem.summon(player);
+            String name = r.hero.getName();
+            heroes.put(name, r.hero);
+            times.merge(name, 1, Integer::sum);
+            if (r.note.startsWith("NEW")) fresh.add(name);
+            else refunds.merge(name,
+                    Integer.parseInt(r.note.replaceAll("\\D", "")), Integer::sum);
         }
+
+        // rarest first
+        java.util.List<Hero> sorted = new java.util.ArrayList<>(heroes.values());
+        sorted.sort((a, b) -> b.getRarity() != a.getRarity()
+                ? b.getRarity().compareTo(a.getRarity())
+                : a.getName().compareTo(b.getName()));
+
+        results.removeAll();
+        results.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 8));
+
+        // always 5 per row; fewer than 5 cards stay centered
+        int columns = Math.min(5, sorted.size());
+        JPanel grid = new JPanel(new GridLayout(0, columns, 6, 4));
+        grid.setOpaque(false);
+
+        for (Hero h : sorted) {
+            String name = h.getName();
+            String title = times.get(name) > 1 ? name + " x" + times.get(name) : name;
+            String note = fresh.contains(name) ? "NEW!" : "+" + refunds.get(name) + " gems";
+            grid.add(resultCard(h, title, note));
+        }
+        results.add(grid);
+
         showResults();
         results.revalidate();
         results.repaint();
         update();
-
-        clearTimer.setInitialDelay(count == 1 ? 2000 : count == 10 ? 5000 : 9000);
+        clearTimer.setInitialDelay(count == 1 ? 4000 : count == 10 ? 7000 : 15000);
         clearTimer.restart();
     }
 
-    private JLabel resultCard(SummonSystem.Result r) {
-        Hero h = r.hero;
-        String note = r.note;
-
-        JLabel card = text("<html><center>" + h.getName() + "<br>" + note
-                + "</center></html>", 11, Color.WHITE);
-        card.setIcon(faceIcon(h, 60));
+    private JLabel resultCard(Hero h, String title, String note) {
+        JLabel card = text("<html><center>" + title + "<br>" + note
+                + "</center></html>", 10, Color.WHITE);
+        card.setIcon(faceIcon(h, 30));
+        card.setIconTextGap(1);
         card.setHorizontalTextPosition(SwingConstants.CENTER);
         card.setVerticalTextPosition(SwingConstants.BOTTOM);
-        card.setPreferredSize(new Dimension(100, 115));
-        card.setBorder(BorderFactory.createLineBorder(h.getRarity().color, 3));
+        card.setPreferredSize(new Dimension(98, 62));
+        card.setBorder(BorderFactory.createLineBorder(h.getRarity().color, 2));
         return card;
     }
 

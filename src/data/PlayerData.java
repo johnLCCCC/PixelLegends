@@ -4,15 +4,13 @@ import entity.Hero;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.EnumMap;
-import java.util.Map;
+import data.Tier;
 
 public class PlayerData {
     private final List<Hero> heroes = new ArrayList<>();
     private final List<Hero> team = new ArrayList<>();
     private int gems = 1000;
     private int bestWave = 1;
-    private final Map<Gear, Integer> gears = new EnumMap<>(Gear.class);
 
     public PlayerData() {
         // order: front, front, back, back, then reserves
@@ -78,24 +76,61 @@ public class PlayerData {
         arrangeTeam();
     }  
 
-    public void addGear(Gear gear, int amount) {
-        gears.put(gear, getGearCount(gear) + amount);
+    private final List<GearItem> items = new ArrayList<>();
+
+    public void addGear(Gear type, int amount) {
+        if (type == Gear.NONE) return;
+        for (int i = 0; i < amount; i++) items.add(new GearItem(type));
     }
 
-    public int getGearCount(Gear gear) { return gears.getOrDefault(gear, 0); }
+    public List<GearItem> getItems() { return items; }
 
-    // copies not worn by any hero
-    public int getFreeGear(Gear gear) {
-        int free = getGearCount(gear);
+    public Hero wearerOf(GearItem item) {
         for (Hero h : heroes) {
-            if (h.getGear() == gear) free--;
+            if (h.getItem(0) == item || h.getItem(1) == item) return h;
         }
-        return free;
+        return null;
     }
 
-    public boolean equip(Hero hero, Gear gear) {
-        if (gear != Gear.NONE && getFreeGear(gear) <= 0) return false;
-        hero.equip(gear);
+    public void unequip(GearItem item) {
+        for (Hero h : heroes) {
+            for (int slot = 0; slot < 2; slot++) {
+                if (h.getItem(slot) == item) h.equip(slot, null);
+            }
+        }
+    }
+
+    public boolean equip(Hero hero, int slot, GearItem item) {
+        GearItem other = hero.getItem(1 - slot);
+        if (other != null && other != item && other.type == item.type) return false;
+        unequip(item); // moves it if someone else wears it
+        hero.equip(slot, item);
+        return true;
+    }
+
+    private int ore = 0;
+
+    public int getOre() { return ore; }
+    public void addOre(int amount) { ore += amount; }
+
+    public boolean levelGear(GearItem item) {
+        if (item.isMaxLevel() || !spendGems(item.levelCost())) return false;
+        item.levelUp();
+        return true;
+    }
+
+    // null if maxed or not enough ore
+    public Tier rerollGear(GearItem item) {
+        if (item.getTier() == Tier.SSS || ore < item.type.rerollOre) return null;
+        ore -= item.type.rerollOre;
+        return item.reroll();
+    }
+
+    public boolean salvage(GearItem item) {
+        if (wearerOf(item) != null) return false;
+        addGems(item.type.salvageGems);
+        addOre(item.type.salvageOre + item.getOreSpent() / 2);
+        items.remove(item);
         return true;
     }
 

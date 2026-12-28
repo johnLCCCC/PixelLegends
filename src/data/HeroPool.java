@@ -24,6 +24,8 @@ public class HeroPool {
         add("Vegeta", Rarity.LEGENDARY, "Ranged", "Light");
         add("Itachi", Rarity.LEGENDARY, "Ranged", "Fire");
         add("Luffy", Rarity.LEGENDARY, "Tank", "Fire");
+        add("King", Rarity.LEGENDARY, "Fighter", "Fire");
+        add("Queen", Rarity.LEGENDARY, "Tank", "Fire");
         add("Makima", Rarity.LEGENDARY, "Healer", "Dark");
         add("Jotaro", Rarity.LEGENDARY, "Fighter", "Water");
 
@@ -37,6 +39,8 @@ public class HeroPool {
         add("Sasuke", Rarity.EPIC, "Fighter", "Dark");
         add("Sanji", Rarity.EPIC, "Fighter", "Fire");
         add("Rimuru", Rarity.EPIC, "Range", "Dark");
+        add("Ulti", Rarity.EPIC, "Fighter", "Dark");
+        add("Black Maria", Rarity.EPIC, "Range", "Dark");
 
         add("Tanjiro", Rarity.RARE, "Fighter", "Water");
         add("Killua", Rarity.RARE, "Fighter", "Light");

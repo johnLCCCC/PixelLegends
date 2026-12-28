@@ -34,6 +34,8 @@ public class BattlePanel extends JPanel {
     private int waveBannerTimer = 0;
     private PlayPanel playPopup;
     private RaidPanel raidPopup;
+    private JButton playButton, storageButton, leaveButton;
+    private RaidResultPanel resultPopup;
 
     public BattlePanel(PlayerData player) {
         this.player = player;
@@ -41,21 +43,39 @@ public class BattlePanel extends JPanel {
         setPreferredSize(new Dimension(700, 450));
         setBackground(new Color(30, 30, 45));
         setLayout(null);
+        
+        resultPopup = new RaidResultPanel(
+                () -> {
+                    resultPopup.setVisible(false);
+                    battle.startRaid(battle.getRaid());
+                },
+                () -> {
+                    resultPopup.setVisible(false);
+                    battle.leaveRaid();
+                    setRaidControls(false);
+                });
+        resultPopup.setBounds(200, 60, 300, 280);
+        add(resultPopup);
 
         // added first so it appears on top of the buttons
         popup = new StoragePanel(player, () -> popup.setVisible(false));
-        popup.setBounds(20, 10, 660, 385);
+        popup.setBounds(5, 5, 690, 440);
         popup.setVisible(false);
         add(popup);
 
         summonPopup = new SummonPanel(player);
-        summonPopup.setBounds(60, 30, 580, 340);
+        summonPopup.setBounds(30, 10, 640, 420);
         summonPopup.setVisible(false);
         add(summonPopup);
 
-        raidPopup = new RaidPanel(player,
-                mode -> System.out.println("Raid selected: " + mode.label));
-        raidPopup.setBounds(150, 35, 400, 320);
+        raidPopup = new RaidPanel(player, mode -> {
+            raidPopup.setVisible(false);
+            popup.setVisible(false);
+            summonPopup.setVisible(false);
+            battle.startRaid(mode);
+            setRaidControls(true);
+        });
+        raidPopup.setBounds(30, 10, 640, 430);
         raidPopup.setVisible(false);
         add(raidPopup);
 
@@ -87,6 +107,9 @@ public class BattlePanel extends JPanel {
                 waveBannerTimer--;
             }
 
+            if (!battle.getRaidResult().isEmpty() && !resultPopup.isVisible()) {
+                resultPopup.open(battle);
+            }
             repaint();
         }).start();
     }
@@ -116,6 +139,17 @@ public class BattlePanel extends JPanel {
             summonPopup.update();
             summonPopup.setVisible(true);
             raidPopup.setVisible(false);
+        });
+
+        playButton = play;
+        storageButton = storage;
+
+        leaveButton = menuButton("LEAVE", new Color(190, 50, 60), 600, 75, 90, 30);
+        leaveButton.setVisible(false);
+        leaveButton.addActionListener(e -> {
+            battle.leaveRaid();
+            resultPopup.setVisible(false);
+            setRaidControls(false);
         });
     }
 
@@ -211,9 +245,16 @@ public class BattlePanel extends JPanel {
         int left = 10 - battle.getWave() % 10;
         String bossText = (left == 10) ? "BOSS!" : "BOSS IN " + left;
 
-        drawCentered(g, "WAVE " + battle.getWave(), 40, 28, new Color(255, 210, 80));
-        drawCentered(g, "BEST " + player.getBestWave() + "  |  " + bossText 
-                + " | PWR " + player.getTeamPower(), 60, 13, Color.LIGHT_GRAY);
+        if (battle.getRaid() != null) {
+            drawCentered(g, "ONI WARLORD", 38, 24, new Color(255, 90, 90));
+            drawCentered(g, battle.getRaid().label + "  |  PWR " + player.getTeamPower(),
+                    60, 12, Color.LIGHT_GRAY);
+            drawCentered(g, battle.getRaidResult(), 135, 30, Color.YELLOW);
+        } else {
+            drawCentered(g, "WAVE " + battle.getWave(), 40, 28, new Color(255, 210, 80));
+            drawCentered(g, "BEST " + player.getBestWave() + "  |  " + bossText
+                    + "  |  PWR " + player.getTeamPower(), 60, 12, Color.LIGHT_GRAY);
+        }
 
         g.setFont(new Font("Arial", Font.BOLD, 18));
         g.setColor(Color.WHITE);
@@ -343,5 +384,12 @@ public class BattlePanel extends JPanel {
 
         drawCentered(g, boss ? "BOSS WAVE!" : "WAVE " + battle.getWave(),
                 183, 30, new Color(255, 210, 80));
+    }
+
+    // no team changes during a raid
+    private void setRaidControls(boolean inRaid) {
+        playButton.setEnabled(!inRaid);
+        storageButton.setEnabled(!inRaid);
+        leaveButton.setVisible(inRaid);
     }
 }

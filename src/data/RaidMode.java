@@ -4,9 +4,9 @@ import java.util.Random;
 
 public enum RaidMode {
     // label, PWR, min gems, max gems, gear chances (Iron to Celestial)
-    NORMAL("Normal", 2500, 450, 500, 70, 27.9, 2, 0.1, 0),
-    HARD("Hard", 4500, 700, 750, 60, 34.495, 5, 0.5, 0.005),
-    NIGHTMARE("Nightmare", 7000, 950, 1000, 50, 38.99, 10, 1, 0.01);
+    NORMAL("Normal", 4000, 450, 500, 70, 27.9, 2, 0.1, 0),
+    HARD("Hard", 8000, 700, 750, 60, 34.495, 5, 0.5, 0.005),
+    NIGHTMARE("Nightmare", 14000, 950, 1000, 50, 38.99, 10, 1, 0.01);
 
     private static final Random RANDOM = new Random();
 
@@ -36,4 +36,12 @@ public enum RaidMode {
         }
         return Gear.IRON;
     }
+
+    public int rollOre() {
+        int min = this == NORMAL ? 15 : this == HARD ? 30 : 60;
+        int max = this == NORMAL ? 25 : this == HARD ? 45 : 80;
+        return min + RANDOM.nextInt(max - min + 1);
+    }
+
+    public double chance(Gear gear) { return chances[gear.ordinal() - 1]; }
 }
