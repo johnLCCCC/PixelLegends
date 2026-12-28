@@ -17,9 +17,12 @@ public class RaidPanel extends JPanel {
     private static final Color[] MODE_COLORS = {
         new Color(90, 220, 130), new Color(255, 160, 50), new Color(255, 70, 80)
     };
+    private int rise = 0; // moves the embers
 
     private final PlayerData player;
     private final Consumer<RaidMode> onStart;
+    private final JButton prev = button("<", GRAY);
+    private final JButton next = button(">", RED);
     private final JLabel preview = label("", Color.WHITE, 13);
     private final JLabel details = label("", Color.WHITE, 12);
     private final JLabel power = label("", Color.WHITE, 13);
@@ -59,11 +62,9 @@ public class RaidPanel extends JPanel {
 
         // difficulty
         place(label("DIFFICULTY", new Color(255, 210, 80), 16), 320, 44, 305, 24);
-        JButton prev = button("<", GRAY);
         prev.addActionListener(e -> changeMode(-1));
         place(prev, 320, 74, 40, 236);
 
-        JButton next = button(">", RED);
         next.addActionListener(e -> changeMode(1));
         place(next, 585, 74, 40, 236);
 
@@ -74,6 +75,13 @@ public class RaidPanel extends JPanel {
         start.setFont(new Font("Arial", Font.BOLD, 18));
         start.addActionListener(e -> onStart.accept(RaidMode.values()[index]));
         place(start, 170, 365, 300, 45);
+
+        new Timer(50, e -> {
+            if (isShowing()) {
+                rise++;
+                repaint();
+            }
+        }).start();
     }
 
     // called every time the menu opens
@@ -84,8 +92,8 @@ public class RaidPanel extends JPanel {
     }
 
     private void changeMode(int step) {
-        int count = RaidMode.values().length;
-        index = (index + step + count) % count;
+        int last = RaidMode.values().length - 1;
+        index = Math.max(0, Math.min(last, index + step));
         showMode();
     }
 
@@ -115,6 +123,11 @@ public class RaidPanel extends JPanel {
         power.setForeground(open ? MODE_COLORS[0] : MODE_COLORS[2]);
         start.setEnabled(open);
         start.setText(open ? "START RAID" : "LOCKED");
+
+        prev.setEnabled(index > 0);
+        next.setEnabled(index < RaidMode.values().length - 1);
+        prev.setBackground(prev.isEnabled() ? RED : GRAY);
+        next.setBackground(next.isEnabled() ? RED : GRAY);
     }
 
     private void showPreview() {
@@ -160,5 +173,11 @@ public class RaidPanel extends JPanel {
         b.setOpaque(true);
         b.setFocusPainted(false);
         return b;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Theme.paint(g, getWidth(), getHeight(), new Color(110, 20, 30),
+                new Color(15, 8, 15), new Color(255, 140, 40, 170), rise);
     }
 }

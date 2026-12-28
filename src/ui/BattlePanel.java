@@ -19,6 +19,10 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 import system.BattleManager;
 import util.SpriteLoader;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -36,6 +40,7 @@ public class BattlePanel extends JPanel {
     private RaidPanel raidPopup;
     private JButton playButton, storageButton, leaveButton;
     private RaidResultPanel resultPopup;
+    private final Map<String, Image> tints = new HashMap<>();
 
     public BattlePanel(PlayerData player) {
         this.player = player;
@@ -59,7 +64,7 @@ public class BattlePanel extends JPanel {
 
         // added first so it appears on top of the buttons
         popup = new StoragePanel(player, () -> popup.setVisible(false));
-        popup.setBounds(5, 5, 690, 440);
+        popup.setBounds(30, 10, 640, 420);
         popup.setVisible(false);
         add(popup);
 
@@ -278,20 +283,33 @@ public class BattlePanel extends JPanel {
     }
 
     private void drawUnit(Graphics g, Unit u) {
-        if (!u.isAlive()) return;
+        if (!u.isAlive() && !u.hasImpact()) return; // lets the final hit show
 
         int h = u.getSpriteHeight();
         int x = u.getDrawX();
         int y = u.getDrawY();
         int top = y + 60 - h;
+        int impact = u.getImpact();
+        int shake = impact > 0 ? (impact % 2 == 0 ? 4 : -4) : 0;
 
         Image img = sprite(u);
+        int w = img != null ? img.getWidth(null) * h / img.getHeight(null) : 60;
+        int left = img != null ? x + 30 - w / 2 : x;
+
+        if (u.isDashing()) drawTrail(g, u, img, w, h);
+
         if (img != null) {
-            int w = img.getWidth(null) * h / img.getHeight(null);
-            g.drawImage(img, x + 30 - w / 2, top, w, h, null);
+            g.drawImage(img, left + shake, top, w, h, null);
+            if (impact > 3) { // white blink
+                g.drawImage(tint(u, img, Color.WHITE), left + shake, top, w, h, null);
+            }
         } else {
-            g.setColor(u.getColor());
-            g.fillRect(x, top, 60, h);
+            g.setColor(impact > 3 ? Color.WHITE : u.getColor());
+            g.fillRect(left + shake, top, w, h);
+        }
+
+        if (impact > 0 && u.getSlashColor() != null) {
+            drawSlash(g, u, x + 30, top + h / 2);
         }
 
         drawHpBar(g, u, x - 5, top - 22, 70);
@@ -309,6 +327,53 @@ public class BattlePanel extends JPanel {
             g.setFont(new Font("Arial", Font.BOLD, 14));
             g.drawString(u.getSkillName(), x - 5, top - 28);
         }
+    }
+
+    // faded colored copies behind a dashing unit
+    private void drawTrail(Graphics g, Unit u, Image img, int w, int h) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        for (int back = 3; back >= 1; back--) {
+            int x = u.getTrailX(back);
+            int top = u.getTrailY(back) + 60 - h;
+            g2.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER, 0.45f - back * 0.1f));
+            if (img != null) {
+                g2.drawImage(tint(u, img, u.getEffectColor()), x + 30 - w / 2, top, w, h, null);
+            } else {
+                g2.setColor(u.getEffectColor());
+                g2.fillRect(x, top, w, h);
+            }
+        }
+        g2.dispose();
+    }
+
+    private void drawSlash(Graphics g, Unit u, int cx, int cy) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        int start = 100 - (6 - u.getImpact()) * 30; // the arc sweeps down
+
+        g2.setStroke(new BasicStroke(10, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(u.getSlashColor());
+        g2.drawArc(cx - 45, cy - 45, 90, 90, start, 90);
+
+        g2.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.setColor(Color.WHITE);
+        g2.drawArc(cx - 45, cy - 45, 90, 90, start, 90);
+        g2.dispose();
+    }
+
+    // a one-color silhouette of the sprite, made once and reused
+    private Image tint(Unit u, Image img, Color color) {
+        return tints.computeIfAbsent(u.getName() + color.getRGB(), key -> {
+            BufferedImage out = new BufferedImage(img.getWidth(null),
+                    img.getHeight(null), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = out.createGraphics();
+            g2.drawImage(img, 0, 0, null);
+            g2.setComposite(AlphaComposite.SrcAtop);
+            g2.setColor(color);
+            g2.fillRect(0, 0, out.getWidth(), out.getHeight());
+            g2.dispose();
+            return out;
+        });
     }
 
     private void drawHpBar(Graphics g, Unit u, int x, int y, int width) {

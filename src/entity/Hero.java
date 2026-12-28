@@ -94,4 +94,15 @@ public class Hero extends Unit {
             default:       return Skill.POWER_STRIKE;
         }
     }
+
+    @Override
+    public java.awt.Color getEffectColor() {
+        switch (element) {
+            case "Fire":   return new java.awt.Color(255, 90, 40);
+            case "Water":  return new java.awt.Color(60, 160, 255);
+            case "Nature": return new java.awt.Color(80, 220, 110);
+            case "Light":  return new java.awt.Color(255, 220, 80);
+            default:       return new java.awt.Color(175, 90, 255); // Dark
+        }
+    }
 }

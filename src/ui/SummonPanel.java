@@ -6,74 +6,113 @@ import data.Rarity;
 import entity.Hero;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 import javax.swing.*;
 import system.SummonSystem;
 import util.SpriteLoader;
 
 public class SummonPanel extends JPanel {
     private static final Color BG = new Color(40, 32, 80);
+    private static final Color BOX = new Color(60, 50, 110);
+    private static final Color GOLD = new Color(255, 210, 80);
 
     private final PlayerData player;
-    private final JLabel gems = text("", 15, Color.WHITE);
+    private final Map<String, Image> sprites = new HashMap<>();
+    private final JLabel gems = text("", 14, Color.CYAN);
     private final CardLayout cards = new CardLayout();
     private final JPanel center = new JPanel(cards);
-    private final JPanel results = new JPanel();
+    private final JPanel results = new JPanel(new GridBagLayout());
     private final JPanel pool = new JPanel();
+    private final JScrollPane poolScroll = new JScrollPane(pool);
     private final JButton one = button("x1 - " + SummonSystem.COST, new Color(215, 165, 40));
     private final JButton ten = button("x10 - " + SummonSystem.COST * 10, new Color(215, 120, 30));
-    private final JButton show = button("Pool", new Color(55, 130, 210));
-    private final Timer clearTimer = new Timer(4000, e -> clearResults());
     private final JButton fifty = button("x50 - " + SummonSystem.COST * 50, new Color(190, 70, 50));
+    private final JButton show = button("Pool", new Color(55, 130, 210));
+    private final Timer clearTimer = new Timer(4000, e -> showBanner());
+    private boolean bannerShown = true;
+    private int featured = 0;
 
     public SummonPanel(PlayerData player) {
         this.player = player;
         setLayout(new BorderLayout(0, 4));
-        setBackground(BG);
         setBorder(BorderFactory.createLineBorder(new Color(215, 175, 55), 3));
+        clearTimer.setRepeats(false);
 
-        results.setBackground(BG);
-        results.add(text("Summon a hero!", 18, Color.WHITE));
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createEmptyBorder(5, 12, 0, 5));
+        header.add(text("SUMMON", 20, GOLD), BorderLayout.WEST);
 
+        results.setOpaque(false);
         pool.setLayout(new BoxLayout(pool, BoxLayout.Y_AXIS));
         pool.setBackground(BG);
-        JScrollPane scroll = new JScrollPane(pool);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        poolScroll.getVerticalScrollBar().setUnitIncrement(16);
 
         center.setOpaque(false);
-        JScrollPane resultScroll = new JScrollPane(results);
-        resultScroll.getVerticalScrollBar().setUnitIncrement(16);
-        center.add(resultScroll, "results");
-        center.add(scroll, "pool");
+        center.add(results, "results");
+        center.add(poolScroll, "pool");
 
         one.addActionListener(e -> doSummon(1));
         ten.addActionListener(e -> doSummon(10));
         fifty.addActionListener(e -> doSummon(50));
-
         show.addActionListener(e -> {
             if (show.getText().equals("Pool")) {
-                fillPool();
-                cards.show(center, "pool");
-                show.setText("Back");
+                openPool();
             } else {
                 showResults();
             }
         });
-        
-        JButton close = button("Close", new Color(190, 50, 60));
+
+        JButton close = button("X", new Color(190, 50, 60));
+        close.setPreferredSize(new Dimension(36, 32));
+        close.setMargin(new Insets(0, 0, 0, 0));
         close.addActionListener(e -> {
+            clearTimer.stop();
             showResults();
+            showBanner();
             setVisible(false);
         });
 
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        right.setOpaque(false);
+        right.add(gems);
+        right.add(Box.createHorizontalStrut(12)); // gap between gems and X
+        right.add(close);
+        header.add(right, BorderLayout.EAST);
+
         JPanel buttons = new JPanel();
         buttons.setOpaque(false);
-        for (JButton b : new JButton[]{one, ten, fifty, show, close}) buttons.add(b);
+        for (JButton b : new JButton[]{one, ten, fifty, show}) buttons.add(b);
 
-        add(gems, BorderLayout.NORTH);
+        add(header, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
 
-        clearTimer.setRepeats(false);
+        showBanner();
+
+        // rotates the featured heroes while the banner is on screen
+        new Timer(3000, e -> {
+            if (isShowing() && bannerShown) {
+                featured++;
+                showBanner();
+            }
+        }).start();
+        Theme.animate(this);
+        Theme.seeThrough(this);
+    }
+
+    // gradient background with stars
+    @Override
+    protected void paintComponent(Graphics g) {
+        Theme.paint(g, getWidth(), getHeight(), new Color(70, 30, 110),
+                new Color(20, 35, 80), new Color(255, 190, 255, 150), Theme.rise());
     }
 
     public void update() {
@@ -83,65 +122,118 @@ public class SummonPanel extends JPanel {
         fifty.setEnabled(player.getGems() >= SummonSystem.COST * 50);
     }
 
+    private void showBanner() {
+        bannerShown = true;
+        List<String> mythics = HeroPool.names(Rarity.MYTHIC);
+
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
+        row.setOpaque(false);
+        for (int i = 0; i < 3; i++) {
+            Hero h = HeroPool.create(mythics.get((featured + i) % mythics.size()));
+            row.add(bigCard(h, h.getName(), "\u2605".repeat(h.getRarity().stars)));
+        }
+
+        JPanel banner = new JPanel(new BorderLayout(0, 10));
+        banner.setOpaque(false);
+        banner.add(text("FEATURED MYTHICS", 18, Rarity.MYTHIC.color), BorderLayout.NORTH);
+        banner.add(row, BorderLayout.CENTER);
+        banner.add(text("Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
+                + SummonSystem.rate(Rarity.LEGENDARY) + "%", 13, Color.WHITE),
+                BorderLayout.SOUTH);
+        setContent(banner);
+    }
+
     private void doSummon(int count) {
         if (player.getGems() < SummonSystem.COST * count) return;
+        bannerShown = false;
 
         // group repeats by hero name
-        java.util.Map<String, Hero> heroes = new java.util.HashMap<>();
-        java.util.Map<String, Integer> times = new java.util.HashMap<>();
-        java.util.Map<String, Integer> refunds = new java.util.HashMap<>();
-        java.util.Set<String> fresh = new java.util.HashSet<>();
+        Map<String, Hero> heroes = new HashMap<>();
+        Map<String, Integer> times = new HashMap<>();
+        Map<String, Integer> refunds = new HashMap<>();
+        Set<String> fresh = new HashSet<>();
 
         for (int i = 0; i < count; i++) {
             SummonSystem.Result r = SummonSystem.summon(player);
             String name = r.hero.getName();
             heroes.put(name, r.hero);
             times.merge(name, 1, Integer::sum);
-            if (r.note.startsWith("NEW")) fresh.add(name);
-            else refunds.merge(name,
-                    Integer.parseInt(r.note.replaceAll("\\D", "")), Integer::sum);
+            if (r.note.startsWith("NEW")) {
+                fresh.add(name);
+            } else {
+                refunds.merge(name,
+                        Integer.parseInt(r.note.replaceAll("\\D", "")), Integer::sum);
+            }
         }
 
         // rarest first
-        java.util.List<Hero> sorted = new java.util.ArrayList<>(heroes.values());
+        List<Hero> sorted = new ArrayList<>(heroes.values());
         sorted.sort((a, b) -> b.getRarity() != a.getRarity()
                 ? b.getRarity().compareTo(a.getRarity())
                 : a.getName().compareTo(b.getName()));
 
-        results.removeAll();
-        results.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 8));
-
-        // always 5 per row; fewer than 5 cards stay centered
-        int columns = Math.min(5, sorted.size());
-        JPanel grid = new JPanel(new GridLayout(0, columns, 6, 4));
+        JPanel grid = new JPanel(new GridLayout(0, Math.min(5, sorted.size()), 6, 4));
         grid.setOpaque(false);
-
         for (Hero h : sorted) {
             String name = h.getName();
             String title = times.get(name) > 1 ? name + " x" + times.get(name) : name;
             String note = fresh.contains(name) ? "NEW!" : "+" + refunds.get(name) + " gems";
-            grid.add(resultCard(h, title, note));
+            grid.add(count == 1 ? bigCard(h, title, note) : smallCard(h, title, note));
         }
-        results.add(grid);
-
+        setContent(grid);
         showResults();
-        results.revalidate();
-        results.repaint();
         update();
+
         clearTimer.setInitialDelay(count == 1 ? 4000 : count == 10 ? 7000 : 15000);
         clearTimer.restart();
     }
 
-    private JLabel resultCard(Hero h, String title, String note) {
-        JLabel card = text("<html><center>" + title + "<br>" + note
-                + "</center></html>", 10, Color.WHITE);
-        card.setIcon(faceIcon(h, 30));
+    private void setContent(JComponent content) {
+        results.removeAll();
+        results.add(content);
+        results.revalidate();
+        results.repaint();
+        repaint();
+    }
+
+    private JLabel bigCard(Hero h, String title, String note) {
+        JLabel card = card("<html><center>" + title + "<br>" + note + "</center></html>",
+                faceIcon(h.getName(), 120, false), 13, h.getRarity().color);
+        card.setPreferredSize(new Dimension(160, 190));
+        return card;
+    }
+
+    private JLabel smallCard(Hero h, String title, String note) {
+        JLabel card = card("<html><center>" + title + "<br>" + note + "</center></html>",
+                faceIcon(h.getName(), 30, false), 10, h.getRarity().color);
         card.setIconTextGap(1);
+        card.setPreferredSize(new Dimension(98, 62));
+        return card;
+    }
+
+    private JLabel card(String title, ImageIcon icon, int size, Color border) {
+        JLabel card = text(title, size, Color.WHITE);
+        card.setIcon(icon);
+        card.setOpaque(true);
+        card.setBackground(BOX);
         card.setHorizontalTextPosition(SwingConstants.CENTER);
         card.setVerticalTextPosition(SwingConstants.BOTTOM);
-        card.setPreferredSize(new Dimension(98, 62));
-        card.setBorder(BorderFactory.createLineBorder(h.getRarity().color, 2));
+        card.setBorder(BorderFactory.createLineBorder(border, 3));
         return card;
+    }
+
+    private void openPool() {
+        clearTimer.stop();
+        fillPool();
+        cards.show(center, "pool");
+        show.setText("Back");
+        SwingUtilities.invokeLater(() -> poolScroll.getVerticalScrollBar().setValue(0));
+    }
+
+    private void showResults() {
+        cards.show(center, "results");
+        show.setText("Pool");
+        if (!bannerShown) clearTimer.restart();
     }
 
     private void fillPool() {
@@ -149,40 +241,56 @@ public class SummonPanel extends JPanel {
         Rarity[] order = {Rarity.MYTHIC, Rarity.LEGENDARY, Rarity.EPIC, Rarity.RARE};
 
         for (Rarity r : order) {
-            java.util.List<String> names = HeroPool.names(r);
-            String each = String.format("%.2f", (double) SummonSystem.rate(r) / names.size());
-
-            JLabel title = text(r + "  " + SummonSystem.rate(r) + "%  (" + each
-                    + "% each)", 14, r.color);
+            JLabel title = text(r + "  " + SummonSystem.rate(r) + "%", 15, r.color);
             title.setAlignmentX(Component.CENTER_ALIGNMENT);
-            pool.add(Box.createVerticalStrut(6));
+            pool.add(Box.createVerticalStrut(8));
             pool.add(title);
 
-            JPanel grid = new JPanel(new GridLayout(0, 5, 4, 4));
+            JPanel grid = new JPanel(new GridLayout(0, 6, 6, 6));
             grid.setBackground(BG);
-            for (String name : names) {
-                String owned = player.find(name) != null ? " \u2713" : "";
-                JLabel item = text(name + owned, 12, Color.WHITE);
-                item.setBorder(BorderFactory.createLineBorder(r.color, 2));
-                item.setPreferredSize(new Dimension(95, 28));
+            for (String name : HeroPool.names(r)) {
+                boolean owned = player.find(name) != null;
+                JLabel item = card(owned ? name + " \u2713" : name,
+                        faceIcon(name, 64, !owned), 11, r.color);
+                if (!owned) item.setForeground(Color.GRAY);
+                item.setPreferredSize(new Dimension(92, 92));
                 grid.add(item);
             }
-            pool.add(grid);
+
+            JPanel wrap = new JPanel();
+            wrap.setBackground(BG);
+            wrap.add(grid);
+            pool.add(wrap);
         }
         pool.revalidate();
         pool.repaint();
     }
 
-    private ImageIcon faceIcon(Hero h, int size) {
-        Image img = SpriteLoader.load(h.getSpriteFolder() + h.getName() + ".png");
-        if (img == null) return null;
+    // cropped face; darkened if not owned, first letter if there's no PNG
+    private ImageIcon faceIcon(String name, int size, boolean dim) {
+        if (!sprites.containsKey(name)) {
+            String path = "assets/heroes/" + name + ".png";
+            sprites.put(name, new File(path).exists() ? SpriteLoader.load(path) : null);
+        }
+        Image img = sprites.get(name);
 
-        int w = img.getWidth(null);
-        int side = Math.min(w, img.getHeight(null) * 6 / 10);
-        int sx = (w - side) / 2;
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();
-        g.drawImage(img, 0, 0, size, size, sx, 0, sx + side, side, null);
+        if (img != null) {
+            int w = img.getWidth(null);
+            int side = Math.min(w, img.getHeight(null) * 6 / 10);
+            int sx = (w - side) / 2;
+            g.drawImage(img, 0, 0, size, size, sx, 0, sx + side, side, null);
+        } else {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, size / 2));
+            g.drawString(name.substring(0, 1), size / 3, size * 2 / 3);
+        }
+        if (dim) {
+            g.setComposite(AlphaComposite.SrcAtop); // only darkens the drawn pixels
+            g.setColor(new Color(0, 0, 0, 180));
+            g.fillRect(0, 0, size, size);
+        }
         g.dispose();
         return new ImageIcon(out);
     }
@@ -202,18 +310,5 @@ public class SummonPanel extends JPanel {
         b.setOpaque(true);
         b.setFocusPainted(false);
         return b;
-    }
-
-    private void showResults() {
-        cards.show(center, "results");
-        show.setText("Pool");
-    }
-
-    private void clearResults() {
-        results.removeAll();
-        results.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 50));
-        results.add(text("Summon a hero!", 18, Color.WHITE));
-        results.revalidate();
-        results.repaint();
     }
 }

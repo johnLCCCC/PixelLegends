@@ -5,39 +5,49 @@ import javax.swing.*;
 
 public class PlayPanel extends JPanel {
     public PlayPanel(Runnable openRaids) {
-        setLayout(new GridLayout(5, 1, 0, 8));
+        setLayout(new GridLayout(4, 1, 0, 8));
         setBackground(new Color(40, 32, 80));
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(215, 175, 55), 3),
-                BorderFactory.createEmptyBorder(10, 20, 10, 20)));
+                BorderFactory.createEmptyBorder(5, 5, 10, 5)));
 
         JLabel title = new JLabel("SELECT MODE", SwingConstants.CENTER);
         title.setForeground(new Color(255, 210, 80));
         title.setFont(new Font("Arial", Font.BOLD, 20));
-        add(title);
+
+        // small red X at the top right
+        JButton close = button("X", new Color(190, 50, 60));
+        close.setPreferredSize(new Dimension(36, 32));
+        close.setMargin(new Insets(0, 0, 0, 0));
+        close.addActionListener(e -> setVisible(false));
+
+        JPanel corner = new JPanel(new BorderLayout());
+        corner.setOpaque(false);
+        corner.add(close, BorderLayout.NORTH);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(Box.createHorizontalStrut(36), BorderLayout.WEST); // keeps title centered
+        header.add(title, BorderLayout.CENTER);
+        header.add(corner, BorderLayout.EAST);
+        add(header);
 
         // Infinite is already running, so it just closes the menu
         JButton infinite = button("INFINITE", new Color(55, 130, 210));
         infinite.addActionListener(e -> setVisible(false));
         add(infinite);
 
-        add(locked("STORY - Coming soon"));
+        JButton story = button("STORY - Coming soon", new Color(80, 75, 105));
+        story.setEnabled(false);
+        add(story);
+
         JButton raids = button("RAIDS", new Color(200, 65, 60));
         raids.addActionListener(e -> {
             setVisible(false);
             openRaids.run();
         });
         add(raids);
-
-        JButton close = button("Close", new Color(190, 50, 60));
-        close.addActionListener(e -> setVisible(false));
-        add(close);
-    }
-
-    private JButton locked(String text) {
-        JButton b = button(text, new Color(80, 75, 105));
-        b.setEnabled(false);
-        return b;
+        Theme.animate(this);
     }
 
     private JButton button(String text, Color color) {
@@ -49,5 +59,11 @@ public class PlayPanel extends JPanel {
         b.setOpaque(true);
         b.setFocusPainted(false);
         return b;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Theme.paint(g, getWidth(), getHeight(), new Color(20, 95, 100),
+                new Color(20, 30, 70), new Color(130, 255, 230, 140), Theme.rise());
     }
 }

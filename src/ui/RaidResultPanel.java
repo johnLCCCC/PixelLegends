@@ -7,24 +7,37 @@ import system.BattleManager;
 
 public class RaidResultPanel extends JPanel {
     private final Runnable again, exit;
+    private final JLabel countdownText = label("", Color.LIGHT_GRAY, 12);
+    private final Timer countdown = new Timer(1000, e -> tick());
+    private int seconds;
+    private boolean win;
 
     public RaidResultPanel(Runnable again, Runnable exit) {
         this.again = again;
         this.exit = exit;
-        setLayout(new GridLayout(5, 1, 0, 6));
+        setLayout(new GridLayout(0, 1, 0, 6));
         setBackground(new Color(40, 32, 80));
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(215, 175, 55), 3),
-                BorderFactory.createEmptyBorder(10, 20, 10, 20)));
+                BorderFactory.createEmptyBorder(5, 5, 10, 15)));
         setVisible(false);
     }
 
     public void open(BattleManager battle) {
         removeAll();
-        boolean win = battle.getRaidResult().equals("VICTORY");
+        win = battle.getRaidResult().equals("VICTORY");
 
-        add(label(win ? "RAID CLEARED!" : "RAID FAILED",
-                win ? new Color(255, 210, 80) : Color.RED, 22));
+        JButton close = button("X", new Color(190, 50, 60), exit);
+        close.setPreferredSize(new Dimension(36, 32));
+        close.setMargin(new Insets(0, 0, 0, 0));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.add(Box.createHorizontalStrut(36), BorderLayout.WEST); // keeps title centered
+        header.add(label(win ? "RAID CLEARED!" : "RAID FAILED",
+                win ? new Color(255, 210, 80) : Color.RED, 20), BorderLayout.CENTER);
+        header.add(close, BorderLayout.EAST);
+        add(header);
         add(label("Oni Warlord - " + battle.getRaid().label, Color.WHITE, 14));
 
         if (win) {
@@ -36,22 +49,41 @@ public class RaidResultPanel extends JPanel {
                     + gear.boost + "%", Color.WHITE, 13);
             drop.setBorder(BorderFactory.createLineBorder(gear.rarity.color, 3));
             add(drop);
+
+            add(button("Raid Again", new Color(55, 130, 210), again));
+
+            seconds = 5;
+            countdownText.setText("Returning in " + seconds + "s");
+            add(countdownText);
+            countdown.restart();
         } else {
             add(label("Your team was defeated.", Color.WHITE, 14));
             add(label("Upgrade or equip gear.", Color.LIGHT_GRAY, 13));
-        }
 
-        JPanel buttons = new JPanel(new GridLayout(1, 2, 8, 0));
-        buttons.setOpaque(false);
-        buttons.add(button(win ? "Raid Again" : "Retry",
-                new Color(55, 130, 210), again));
-        buttons.add(button(win ? "Claim" : "Leave",
-                new Color(190, 50, 60), exit));
-        add(buttons);
+            JPanel buttons = new JPanel(new GridLayout(1, 2, 8, 0));
+            buttons.setOpaque(false);
+            buttons.add(button("Retry", new Color(55, 130, 210), again));
+            buttons.add(button("Leave", new Color(190, 50, 60), exit));
+            add(buttons);
+        }
 
         setVisible(true);
         revalidate();
         repaint();
+    }
+
+    private void tick() {
+        if (!isVisible()) { // already closed another way
+            countdown.stop();
+            return;
+        }
+        seconds--;
+        if (seconds <= 0) {
+            countdown.stop();
+            exit.run();
+        } else {
+            countdownText.setText("Returning in " + seconds + "s");
+        }
     }
 
     private JLabel label(String text, Color color, int size) {
@@ -68,7 +100,21 @@ public class RaidResultPanel extends JPanel {
         b.setContentAreaFilled(false);
         b.setOpaque(true);
         b.setFocusPainted(false);
-        b.addActionListener(e -> action.run());
+        b.addActionListener(e -> {
+            countdown.stop();
+            action.run();
+        });
         return b;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        if (win) {
+            Theme.paint(g, getWidth(), getHeight(), new Color(120, 85, 25),
+                    new Color(55, 25, 90), new Color(255, 215, 90, 170), 0);
+        } else {
+            Theme.paint(g, getWidth(), getHeight(), new Color(60, 60, 70),
+                    new Color(75, 15, 20), null, 0);
+        }
     }
 }

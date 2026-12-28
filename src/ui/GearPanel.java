@@ -20,19 +20,21 @@ public class GearPanel extends JPanel {
     private static final Color BLUE = new Color(55, 130, 210);
     private static final Color PURPLE = new Color(125, 80, 200);
 
-    private enum View { BAG, EQUIP }
+    private enum View { BAG, EQUIP , UPGRADE }
 
     private final PlayerData player;
     private final Runnable onChange;
     private final Map<Gear, Image> icons = new HashMap<>();
     private GearItem selected;
     private View view = View.BAG;
+    private UpgradePanel upgrade;
 
     public GearPanel(PlayerData player, Runnable onChange) {
         this.player = player;
         this.onChange = onChange;
         setLayout(new BorderLayout(8, 0));
         setBackground(BG);
+        upgrade = new UpgradePanel(player, onChange);
         refresh();
     }
 
@@ -45,23 +47,34 @@ public class GearPanel extends JPanel {
         } else {
             if (!items.contains(selected)) selected = items.get(0);
 
-            JPanel holder = new JPanel(new BorderLayout());
-            holder.setBackground(BG);
-            holder.add(view == View.BAG ? bag() : heroPicker(), BorderLayout.NORTH);
+            String title = "BAG " + items.size() + "  |  Spirit Ore " + player.getOre();
+            JComponent content;
+            if (view == View.UPGRADE) {
+                title = "UPGRADE " + selected.type.label;
+                upgrade.open(selected);
+                content = upgrade;
+            } else {
+                if (view == View.EQUIP) title = "EQUIP " + selected.type.label + " ON...";
+                JPanel holder = new JPanel(new BorderLayout());
+                holder.setBackground(BG);
+                holder.add(view == View.BAG ? bag() : heroPicker(), BorderLayout.NORTH);
+                JScrollPane scroll = new JScrollPane(holder);
+                scroll.getVerticalScrollBar().setUnitIncrement(16);
+                scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+                scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0)); // thinner
+                scroll.setBorder(null);
+                content = scroll;
+            }
 
-            JScrollPane scroll = new JScrollPane(holder);
-            scroll.getVerticalScrollBar().setUnitIncrement(16);
-
-            String title = view == View.BAG ? "BAG " + items.size()
-                    : "EQUIP " + selected.type.label + " ON...";
             JPanel left = new JPanel(new BorderLayout(0, 4));
             left.setBackground(BG);
             left.add(label(title, 13), BorderLayout.NORTH);
-            left.add(scroll, BorderLayout.CENTER);
+            left.add(content, BorderLayout.CENTER);
 
             add(left, BorderLayout.CENTER);
             add(info(), BorderLayout.EAST);
         }
+        Theme.seeThrough(this);
         revalidate();
         repaint();
     }
@@ -71,11 +84,11 @@ public class GearPanel extends JPanel {
         List<GearItem> sorted = new ArrayList<>(player.getItems());
         sorted.sort((a, b) -> b.type.compareTo(a.type));
 
-        JPanel grid = new JPanel(new GridLayout(0, 6, 5, 5));
+        JPanel grid = new JPanel(new GridLayout(0, 5, 5, 5));
         grid.setBackground(BG);
         for (GearItem item : sorted) grid.add(gearCard(item));
 
-        JPanel wrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
+        JPanel wrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 4));
         wrap.setBackground(BG);
         wrap.add(grid);
         return wrap;
@@ -97,6 +110,17 @@ public class GearPanel extends JPanel {
         // face box is added first so it sits on top of the icon
         Hero wearer = player.wearerOf(item);
         if (wearer != null) card.add(wearerBox(wearer));
+
+        JLabel tier = label(item.getTier().toString(), 11);
+        tier.setForeground(item.getTier().color);
+        tier.setBounds(42, 5, 26, 12); // top right
+        card.add(tier);
+
+        if (item.getLevel() > 0) {
+            JLabel level = label("+" + item.getLevel(), 11);
+            level.setBounds(42, 54, 26, 12); // bottom right
+            card.add(level);
+        }
 
         ImageIcon icon = gearIcon(item.type, 52);
         JLabel picture = icon != null ? new JLabel(icon)
@@ -139,7 +163,7 @@ public class GearPanel extends JPanel {
             card.add(new JLabel(face(h, 44)), BorderLayout.WEST);
             card.add(label(h.getName() + team, 11), BorderLayout.NORTH);
             card.add(slots, BorderLayout.CENTER);
-            card.setPreferredSize(new Dimension(200, 70));
+            card.setPreferredSize(new Dimension(190, 70));
             grid.add(card);
         }
         return grid;
@@ -195,11 +219,35 @@ public class GearPanel extends JPanel {
             onChange.run();
         });
 
-        JPanel buttons = new JPanel(new GridLayout(1, 2, 6, 0));
+        JButton up = button(view == View.UPGRADE ? "BACK" : "UPGRADE", new Color(215, 165, 40));
+        up.addActionListener(e -> {
+            view = view == View.UPGRADE ? View.BAG : View.UPGRADE;
+            refresh();
+        });
+
+        JButton salvage = button("SALVAGE", new Color(190, 50, 60));
+        salvage.setEnabled(wearer == null); // unequip it first
+        salvage.addActionListener(e -> {
+            if (salvage.getText().equals("SALVAGE")) {
+                int ore = selected.type.salvageOre + selected.getOreSpent() / 2;
+                salvage.setFont(new Font("Arial", Font.BOLD, 9));
+                salvage.setText("<html><center>CONFIRM<br>+" + selected.type.salvageGems
+                        + "g +" + ore + " ore</center></html>");
+                return;
+            }
+            if (player.salvage(selected)) {
+                view = View.BAG;
+                onChange.run();
+            }
+        });
+
+        JPanel buttons = new JPanel(new GridLayout(2, 2, 6, 6));
         buttons.setOpaque(false);
-        buttons.setPreferredSize(new Dimension(0, 36));
+        buttons.setPreferredSize(new Dimension(0, 82));
         buttons.add(equip);
         buttons.add(unequip);
+        buttons.add(up);
+        buttons.add(salvage);
 
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.setBackground(BG);

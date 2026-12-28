@@ -37,19 +37,27 @@ public class StoragePanel extends JPanel {
         gearPanel = new GearPanel(player, this::refresh);
         pages.add(gearPanel, "Gears");
 
-        JPanel tabs = new JPanel(new GridLayout(1, 4, 8, 0));
+        JPanel tabs = new JPanel(new GridLayout(1, 3, 8, 0));
         tabs.setOpaque(false);
         for (String name : new String[]{"Heroes", "Pets", "Gears"}) {
             JButton tab = button(name, BLUE);
             tab.addActionListener(e -> cards.show(pages, name));
             tabs.add(tab);
         }
-        JButton close = button("X", new Color(190, 50, 60));
-        close.addActionListener(e -> goBack.run());
-        tabs.add(close);
 
-        add(tabs, BorderLayout.NORTH);
+        JButton close = button("X", new Color(190, 50, 60));
+        close.setPreferredSize(new Dimension(36, 32));
+        close.setMargin(new Insets(0, 0, 0, 0));
+        close.addActionListener(e -> goBack.run());
+
+        JPanel header = new JPanel(new BorderLayout(8, 0));
+        header.setOpaque(false);
+        header.add(tabs, BorderLayout.CENTER);
+        header.add(close, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
         add(pages, BorderLayout.CENTER);
+        Theme.animate(this);
+        Theme.seeThrough(this);
     }
 
     public void refresh() {
@@ -60,6 +68,7 @@ public class StoragePanel extends JPanel {
         holder.revalidate();
         holder.repaint();
         gearPanel.refresh();
+        Theme.seeThrough(this);
     }
 
     private JPanel heroesPage() {
@@ -78,23 +87,34 @@ public class StoragePanel extends JPanel {
         }
         team.setPreferredSize(new Dimension(0, 130));
 
-        JPanel grid = new JPanel(new GridLayout(0, 5, 6, 6));
-        grid.setBackground(BG);
         java.util.List<Hero> sorted = new java.util.ArrayList<>(player.getHeroes());
         sorted.sort((a, b) -> b.getRarity().compareTo(a.getRarity()));
+
+        JPanel grid = new JPanel(new GridLayout(0, 5, 5, 5)); // 5 per row
+        grid.setBackground(BG);
         for (Hero h : sorted) {
-            JButton card = heroCard(h, 55);
-            card.setPreferredSize(new Dimension(80, 90));
+            JButton card = heroCard(h, 36);
+            card.setText("<html><center>" + h.getName() + "<br>Lv." + h.getLevel()
+                    + "</center></html>");
+            card.setFont(new Font("Arial", Font.BOLD, 9));
+            card.setIconTextGap(1);
+            card.setPreferredSize(new Dimension(72, 72)); // same as gear cards
             grid.add(card);
         }
-        JPanel gridHolder = new JPanel(new BorderLayout());
+
+        // FlowLayout stops the cards from stretching
+        JPanel gridHolder = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
         gridHolder.setBackground(BG);
-        gridHolder.add(grid, BorderLayout.NORTH);
+        gridHolder.add(grid);
 
         JPanel left = new JPanel(new BorderLayout(0, 8));
         left.setOpaque(false);
         left.add(team, BorderLayout.NORTH);
-        left.add(new JScrollPane(gridHolder), BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(gridHolder);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        scroll.getVerticalScrollBar().setUnitIncrement(16); // smoother scrolling
+        left.add(scroll, BorderLayout.CENTER);
 
         details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
         details.setBackground(BOX);
@@ -228,10 +248,15 @@ public class StoragePanel extends JPanel {
         JButton b = new JButton(text);
         b.setBackground(color);
         b.setForeground(Color.WHITE);
-        b.setOpaque(true);
         b.setContentAreaFilled(false);
+        b.setOpaque(true);
         b.setBorderPainted(true);
         b.setFocusPainted(false);
         return b;
+    }
+    @Override
+    protected void paintComponent(Graphics g) {
+        Theme.paint(g, getWidth(), getHeight(), new Color(55, 40, 120),
+                new Color(15, 18, 50), new Color(170, 200, 255, 140), Theme.rise());
     }
 }

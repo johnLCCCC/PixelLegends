@@ -14,6 +14,9 @@ public abstract class Unit {
     private int reflectTimer = 0, skillTimer = 0;
     private String skillName = "";
     private static final int DASH = 8; // dash length in ticks, lower = faster
+    private static final int FLASH = 6;     // how long a hit shows
+    private int impactTimer = 0;
+    private java.awt.Color slashColor;      // null = no slash
     
 
     public Unit(String name, int hp, int attack, int cooldown, int x, int y) {
@@ -45,6 +48,7 @@ public abstract class Unit {
         reflectTimer = 0;
         hp = getMaxHp();
         damageTimer = 0;
+        impactTimer = 0;
     }
 
     public boolean isMelee() { return true; }
@@ -62,13 +66,24 @@ public abstract class Unit {
         }
     }
 
-    // 0 at home, 1 at the target, then back to 0
-    private double reach() {
-        return 1 - Math.abs(attackAnim - DASH / 2.0) / (DASH / 2.0);
+    // fast start, smooth stop at the target
+    private double reachAt(int anim) {
+        if (anim <= 0 || anim >= DASH) return 0;
+        return Math.pow(Math.sin(Math.PI * (DASH - anim) / DASH), 0.6);
     }
 
-    public int getDrawX() { return x + (attackAnim > 0 ? (int) (moveX * reach()) : 0); }
-    public int getDrawY() { return y + (attackAnim > 0 ? (int) (moveY * reach()) : 0); }
+    public int getDrawX() { return x + (int) (moveX * reachAt(attackAnim)); }
+    public int getDrawY() { return y + (int) (moveY * reachAt(attackAnim)); }
+
+    // where the unit was a few ticks ago, for afterimages
+    public int getTrailX(int back) { return x + (int) (moveX * reachAt(attackAnim + back)); }
+    public int getTrailY(int back) { return y + (int) (moveY * reachAt(attackAnim + back)); }
+
+    public boolean isDashing() { return attackAnim > 0 && isMelee(); }
+    public boolean hasImpact() { return impactTimer > 0; }
+    public int getImpact() { return impactTimer <= FLASH ? impactTimer : 0; }
+    public java.awt.Color getSlashColor() { return slashColor; }
+    public java.awt.Color getEffectColor() { return new java.awt.Color(190, 30, 40); }
 
     public void gainMana(int amount) { mana = Math.min(100, mana + amount); }
     public void resetMana() { mana = 0; skillTimer = 0; }
@@ -78,6 +93,8 @@ public abstract class Unit {
 
     public void hit(Unit target, int damage) {
         target.takeDamage(damage);
+        target.impactTimer = DASH / 2 + FLASH; // shows when the attacker arrives
+        target.slashColor = isMelee() ? getEffectColor() : null;
         if (target.reflectTimer > 0) takeDamage(damage / 2);
     }
 
@@ -87,7 +104,12 @@ public abstract class Unit {
 
     public boolean showsBanner() { return false; }
     public void setPosition(int x, int y) { this.x = x; this.y = y; }
-    public void startReflect(int ticks) { reflectTimer = ticks; }
+    
+    public void startReflect(int ticks) { 
+        if(impactTimer > 0) impactTimer--;
+        reflectTimer = ticks; 
+    }
+
     public void showSkill(String name) { skillName = name; skillTimer = 30; }
     public String getSkillName() { return skillName; }
     public int getSkillTimer() { return skillTimer; }

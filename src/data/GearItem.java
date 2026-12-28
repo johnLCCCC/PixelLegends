@@ -13,11 +13,31 @@ public class GearItem {
 
     public GearItem(Gear type) { this.type = type; }
 
-    public int boost() {
-        return (int) Math.round(type.boost * (1 + 0.05 * level) * tier.multiplier);
+    public int boost() { return boostAt(level); }
+
+    public int boostAt(int lvl) {
+        double bonus = 0.05 * Math.min(lvl, 5)
+                + duplicateStep() * Math.max(0, lvl - 5);
+        return (int) Math.round(type.boost * (1 + bonus) * tier.multiplier);
     }
 
-    public int levelCost() { return (level + 1) * type.levelPrice; }
+    private double duplicateStep() {
+        switch (type) {
+            case IRON:            return 0.06;
+            case STEEL:           return 0.08;
+            case DRAGON_ARMOR:    return 0.10;
+            case ONI_BLADE:       return 0.14;
+            case CELESTIAL_RELIC: return 0.20;
+            default:              return 0;
+        }
+    }
+
+    public boolean needsDuplicate() { return level >= 5 && !isMaxLevel(); }
+
+    public int levelCost() {
+        int cost = (level + 1) * type.levelPrice;
+        return needsDuplicate() ? cost * 4 : cost;
+    }
     public boolean isMaxLevel() { return level >= MAX_LEVEL; }
     public void levelUp() { if (!isMaxLevel()) level++; }
 

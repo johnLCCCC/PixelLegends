@@ -113,8 +113,35 @@ public class PlayerData {
     public int getOre() { return ore; }
     public void addOre(int amount) { ore += amount; }
 
+// the weakest unworn copy, or null if there is none
+public GearItem duplicateOf(GearItem item) {
+    GearItem weakest = null;
+    for (GearItem other : items) {
+        if (other == item || other.type != item.type || wearerOf(other) != null) continue;
+
+        if (weakest == null) {
+            weakest = other;
+        } else {
+            int tier = other.getTier().compareTo(weakest.getTier());
+            if (tier < 0 || (tier == 0 && other.getLevel() < weakest.getLevel())) {
+                weakest = other;
+            }
+        }
+    }
+    return weakest;
+}
+
     public boolean levelGear(GearItem item) {
-        if (item.isMaxLevel() || !spendGems(item.levelCost())) return false;
+        if (item.isMaxLevel()) return false;
+
+        GearItem duplicate = null;
+        if (item.needsDuplicate()) {
+            duplicate = duplicateOf(item);
+            if (duplicate == null) return false;
+        }
+        if (!spendGems(item.levelCost())) return false;
+
+        if (duplicate != null) items.remove(duplicate);
         item.levelUp();
         return true;
     }
