@@ -22,6 +22,8 @@ public class SummonPanel extends JPanel {
     private final JButton one = button("x1 - " + SummonSystem.COST, new Color(215, 165, 40));
     private final JButton ten = button("x10 - " + SummonSystem.COST * 10, new Color(215, 120, 30));
     private final JButton show = button("Pool", new Color(55, 130, 210));
+    private final Timer clearTimer = new Timer(4000, e -> clearResults());
+    private final JButton fifty = button("x50 - " + SummonSystem.COST * 50, new Color(190, 70, 50));
 
     public SummonPanel(PlayerData player) {
         this.player = player;
@@ -38,11 +40,14 @@ public class SummonPanel extends JPanel {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         center.setOpaque(false);
-        center.add(results, "results");
+        JScrollPane resultScroll = new JScrollPane(results);
+        resultScroll.getVerticalScrollBar().setUnitIncrement(16);
+        center.add(resultScroll, "results");
         center.add(scroll, "pool");
 
         one.addActionListener(e -> doSummon(1));
         ten.addActionListener(e -> doSummon(10));
+        fifty.addActionListener(e -> doSummon(50));
 
         show.addActionListener(e -> {
             if (show.getText().equals("Pool")) {
@@ -62,17 +67,20 @@ public class SummonPanel extends JPanel {
 
         JPanel buttons = new JPanel();
         buttons.setOpaque(false);
-        for (JButton b : new JButton[]{one, ten, show, close}) buttons.add(b);
+        for (JButton b : new JButton[]{one, ten, fifty, show, close}) buttons.add(b);
 
         add(gems, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
         add(buttons, BorderLayout.SOUTH);
+
+        clearTimer.setRepeats(false);
     }
 
     public void update() {
         gems.setText("Gems: " + player.getGems());
         one.setEnabled(player.getGems() >= SummonSystem.COST);
         ten.setEnabled(player.getGems() >= SummonSystem.COST * 10);
+        fifty.setEnabled(player.getGems() >= SummonSystem.COST * 50);
     }
 
     private void doSummon(int count) {
@@ -80,7 +88,7 @@ public class SummonPanel extends JPanel {
 
         results.removeAll();
         results.setLayout(count == 1 ? new FlowLayout(FlowLayout.CENTER, 0, 50)
-                                     : new GridLayout(2, 5, 6, 6));
+                                     : new GridLayout(0, 5, 6, 6));
         for (int i = 0; i < count; i++) {
             results.add(resultCard(SummonSystem.summon(player)));
         }
@@ -88,12 +96,14 @@ public class SummonPanel extends JPanel {
         results.revalidate();
         results.repaint();
         update();
+
+        clearTimer.setInitialDelay(count == 1 ? 2000 : count == 10 ? 5000 : 9000);
+        clearTimer.restart();
     }
 
     private JLabel resultCard(SummonSystem.Result r) {
         Hero h = r.hero;
-        String note = r.note.startsWith("NEW") ? "NEW!"
-                : r.note.startsWith("DUP") ? "Level up" : "+50 gems";
+        String note = r.note;
 
         JLabel card = text("<html><center>" + h.getName() + "<br>" + note
                 + "</center></html>", 11, Color.WHITE);
@@ -168,5 +178,13 @@ public class SummonPanel extends JPanel {
     private void showResults() {
         cards.show(center, "results");
         show.setText("Pool");
+    }
+
+    private void clearResults() {
+        results.removeAll();
+        results.setLayout(new FlowLayout(FlowLayout.CENTER, 0, 50));
+        results.add(text("Summon a hero!", 18, Color.WHITE));
+        results.revalidate();
+        results.repaint();
     }
 }

@@ -10,6 +10,7 @@ import java.util.Properties;
 import data.HeroPool;
 import java.util.ArrayList;
 import java.util.List;
+import data.Gear;
 
 
 public class SaveManager {
@@ -24,6 +25,11 @@ public class SaveManager {
             p.setProperty("slot" + i++, h.getName());
             p.setProperty(h.getName() + ".level", String.valueOf(h.getLevel()));
             p.setProperty("bestWave", String.valueOf(player.getBestWave()));
+            p.setProperty(h.getName() + ".gear", h.getGear().name());
+        }
+
+        for (Gear g : Gear.values()) {
+            p.setProperty("gear." + g.name(), String.valueOf(player.getGearCount(g)));
         }
 
         FILE.getParentFile().mkdirs();
@@ -56,7 +62,11 @@ public class SaveManager {
             Hero h = HeroPool.create(name);
             int level = Integer.parseInt(p.getProperty(name + ".level", "1"));
             while (h.getLevel() < Math.min(level, Hero.MAX_LEVEL)) h.levelUp();
+            h.equip(Gear.valueOf(p.getProperty(name + ".gear", "NONE")));
             saved.add(h);
+        }
+        for (Gear g : Gear.values()) {
+            player.addGear(g, Integer.parseInt(p.getProperty("gear." + g.name(), "0")));
         }
         player.restore(saved);
     }

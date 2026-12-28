@@ -1,18 +1,25 @@
 # Roadmap
 
 ## Done
-- Auto-battle, waves, boss every 10th wave
+- Turn-based battle, waves, bosses, mana and specials
 - Storage: view, swap, upgrade
-- Saving, gems, best wave
-- Menu buttons, team cards, background, pause
-- Mana, specials, hero banner, 1.5x speed (confirm in testing)
+- Summon x1, x10, x50 and pool view
+- Saving with autosave
+- Play menu, wave banner, fallen cards
+
+## Test first next session
+1. Gear boosts and saving
+2. Gears tab (empty until you own gear)
+3. Raid menu and PWR locks
+4. Remove test values (`addGear`, lowered PWR, starting wave or gems)
 
 ## Next
-1. Test mana, specials and banners
-2. Summon: 100 gems, random rarity, duplicates give a level
+1. Raid battle (Oni Warlord and two minions)
+2. Win and lose popups with gem and gear rewards
+3. Sprites for the raid boss and minions
 
 ## Later
-1. Storage extras: rarity borders, hero details page, team power, equip best 4
-2. Filters and sorting
-3. Story and Raids
-4. Shop, Pets, Gears
+- Balance check for PWR requirements and gem income
+- Summon pity system
+- Attack effects
+- Second raid boss, Story mode, Shop, Pets

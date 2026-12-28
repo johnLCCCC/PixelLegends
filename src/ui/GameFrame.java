@@ -4,6 +4,7 @@ import data.PlayerData;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
+import javax.swing.Timer;
 import system.SaveManager;
 
 public class GameFrame extends JFrame {
@@ -15,12 +16,16 @@ public class GameFrame extends JFrame {
         PlayerData player = new PlayerData();
         SaveManager.load(player);
 
+        // save when the window closes
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
                 SaveManager.save(player);
             }
         });
+
+        // autosave every 30 seconds
+        new Timer(30_000, e -> SaveManager.save(player)).start();
 
         add(new BattlePanel(player));
         pack();

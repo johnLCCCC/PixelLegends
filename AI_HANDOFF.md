@@ -1,54 +1,58 @@
 # AI Handoff: Pixel Legends
 
-Give this file to an AI assistant before asking for help. Attach the current source files too. They are the truth if they differ from this.
+Give this to an AI assistant with the current source files. The code is the truth if it differs from this.
 
 ## Project
-Java Swing idle auto-battler (VS Code, no libraries), modeled on the game system of Roblox's Anime Pixel Legends.
+Java Swing idle auto-battler (VS Code, no libraries).
 
 ## How I want help
 - Short answers, no overengineering
 - Plan first, then one step at a time
 - Say exactly which file and where code goes
 - Give the full file when edits get confusing
-
-## Flow
-`Main` -> `GameFrame` (loads save, saves on close) -> `BattlePanel` (33 ms timer, drawing, buttons, popup) -> `BattleManager` (combat, waves)
-
-`PlayerData` is shared by battle and `StoragePanel`.
+- Be careful: don't leave out lines
 
 ## Design
-- `Unit` (abstract) -> `Hero`, `Enemy` -> `Boss`
-- Units supply `getSpriteFolder()`, `getColor()`, `getSpriteHeight()`, `isMelee()`, `getSkill()`, `showsBanner()`
-- `Skill` enum: each entry has its own `use()`
-- Melee = enemies, Tank and Fighter heroes. Other hero roles are ranged.
-- Team = first 4 heroes. Index 0 front top, 1 front bottom, 2 back top, 3 back bottom (UI names: Front L, Front R, Back L, Back R)
-- Targeting: first living unit in the opposing list
+- `GameFrame` loads and saves, `BattlePanel` draws and holds popups, `BattleManager` runs turns
+- Turn order: Front L, Enemy 1, Front R, Enemy 2, Back L, Back R
+- `Unit` -> `Hero`, `Enemy` -> `Boss`; specials in the `Skill` enum
+- `PlayerData`: heroes, team, gems, best wave, gear counts
 
-## Current values
-These are the values from the guide. I may have tuned some.
-
+## Economy
 | Item | Value |
 |---|---|
-| Enemy | HP 50+15w, ATK 5+2w, cooldown 45 ticks |
-| Boss (every 10th wave) | HP x5, ATK x1.5, cooldown 60 |
-| Wave clear | 20+5w gems, boss +200 |
-| Upgrade | costs level x50, +15 HP, +2 ATK |
-| Dash length | `DASH = 8` ticks |
-| Mana | +20 attacking, +10 when hit, special at 100 |
+| Wave clear | 2 + wave/5 gems, boss +30 |
+| Upgrade | level x10 gems, max level 50 |
+| Summon | 100 per pull (x1, x10, x50) |
+| Summon rates | Mythic 0.5, Legendary 5, Epic 28, Rare 66.5 (%) |
+| Duplicate refund | Rare 5, Epic 10, Legendary 25, Mythic 100 |
 
-| Role | Special |
-|---|---|
-| Fighter | Power Strike: 2x damage |
-| Ranged | Blast: 1.5x damage to all enemies |
-| Tank | Iron Guard: heals 10%, reflects 50% for about 3 s |
-| Healer | Group Heal: heals living allies 15% |
-| Enemies | Rage: 1.5x damage |
+## Gear (boosts HP and ATK)
+| Gear | Rarity | Boost |
+|---|---|---|
+| Iron | Rare | 10% |
+| Steel | Epic | 25% |
+| Dragon Armor | Legendary | 35% |
+| Oni Blade | Mythic | 50% |
+| Celestial Relic | Secret | 80% |
 
-## Heroes
-I am renaming them, so check `PlayerData.java` for current names, roles and stats. Names must be unique and match the PNG names.
+The Gears tab shows only owned gear.
+
+## Raids
+Boss: Oni Warlord with two minions. A second boss shows "Coming soon". No cooldown.
+
+| Mode | PWR | Gems per win | Iron / Steel / Armor / Blade / Relic (%) |
+|---|---|---|---|
+| Normal | 2500 | 450-500 | 70 / 27.9 / 2 / 0.1 / 0 |
+| Hard | 4500 | 700-750 | 60 / 34.495 / 5 / 0.5 / 0.005 |
+| Nightmare | 7000 | 950-1000 | 50 / 38.99 / 10 / 1 / 0.01 |
 
 ## Status
-- **Working earlier:** auto-battle, waves, boss, dash animation, HP bars, team cards, Storage, saving, background, pause
-- **Added recently, confirm they run:** mana bar, specials, hero banner, 1.5x speed
-- **Placeholders:** Summon and Shop buttons, Story and Raids modes, Pets and Gears tabs
-- **Next:** Summon (see `ROADMAP.md`)
+- **Built:** battle, specials, storage, summon, saving, background, polish popups
+- **Given but not yet confirmed:** gear stats and saving, Gears tab (owned only), raid menu
+- **Next:** raid battle and reward popups
+
+## Planned raid popups
+- **Win:** raid name and mode, gems, gear with rarity border; buttons Raid Again and Claim
+- **Lose:** defeat message; buttons Retry and Leave
+- Reward is saved as soon as you win. Leaving returns to Infinite at Wave 1.

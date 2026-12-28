@@ -4,12 +4,15 @@ import entity.Hero;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.EnumMap;
+import java.util.Map;
 
 public class PlayerData {
     private final List<Hero> heroes = new ArrayList<>();
     private final List<Hero> team = new ArrayList<>();
     private int gems = 0;
     private int bestWave = 1;
+    private final Map<Gear, Integer> gears = new EnumMap<>(Gear.class);
 
     public PlayerData() {
         // order: front, front, back, back, then reserves
@@ -73,6 +76,27 @@ public class PlayerData {
         heroes.clear();
         heroes.addAll(saved);
         arrangeTeam();
+    }  
+
+    public void addGear(Gear gear, int amount) {
+        gears.put(gear, getGearCount(gear) + amount);
+    }
+
+    public int getGearCount(Gear gear) { return gears.getOrDefault(gear, 0); }
+
+    // copies not worn by any hero
+    public int getFreeGear(Gear gear) {
+        int free = getGearCount(gear);
+        for (Hero h : heroes) {
+            if (h.getGear() == gear) free--;
+        }
+        return free;
+    }
+
+    public boolean equip(Hero hero, Gear gear) {
+        if (gear != Gear.NONE && getFreeGear(gear) <= 0) return false;
+        hero.equip(gear);
+        return true;
     }
 
     public void addGems(int amount) { gems += amount; }

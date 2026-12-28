@@ -6,16 +6,16 @@ A 2D pixel-art idle auto-battler in Java Swing, inspired by the Roblox game Anim
 Open the project folder in VS Code, open `src/Main.java` and click **Run**.
 Run from the project root, because asset and save paths are relative.
 
-Close the game with the window's **X** to save. VS Code's Stop button skips saving.
+The game saves every 30 seconds and when you close the window.
 
 ## Folders
 ```
 src/
   Main.java
-  ui/      GameFrame, BattlePanel, StoragePanel
+  ui/      GameFrame, BattlePanel, StoragePanel, SummonPanel, PlayPanel, RaidPanel
   entity/  Unit, Hero, Enemy, Boss, Skill
-  system/  BattleManager, SaveManager
-  data/    PlayerData, Rarity
+  system/  BattleManager, SaveManager, SummonSystem
+  data/    PlayerData, HeroPool, Rarity, Gear, RaidMode
   util/    SpriteLoader
 assets/
   heroes/       <hero name>.png
@@ -25,18 +25,19 @@ saves/          save.properties (created automatically)
 ```
 
 ## Features
-- Auto-battle with infinite waves, a boss every 10th wave
-- Melee units dash to the target, ranged units step forward
-- Mana and special attacks, with a banner for hero specials
-- Storage popup: view heroes, swap team, upgrade
-- Gems, best wave, saving
-- Pause and fast mode (1.5x)
+- Turn-based auto-battle with endless waves and a boss every 10th wave
+- Mana, specials and hero banners
+- Summon x1, x10, x50 with a viewable pool
+- Storage: heroes, team swap, upgrades, gear
+- Play menu and raid menu (raid battle not built yet)
 
-## Add or rename content
-- **Hero:** add one line in `PlayerData` with a unique name, then add `assets/heroes/<name>.png`.
-- **Rename:** change the name in `PlayerData` and the PNG together. The save uses names, so a renamed hero returns to level 1.
-- **Enemy type:** extend `Enemy` like `Boss` does, then spawn it in `BattleManager.spawnWave()`.
-- **Special:** add an entry in `Skill`, then return it from a unit's `getSkill()`.
+## Add content
+- **Hero:** add a line in `HeroPool` with a unique name, then add `assets/heroes/<name>.png`.
+- **Gear:** add an entry in `Gear`. Update the drop chances in `RaidMode` and the Gears tab grid.
+- **Special:** add an entry in `Skill`, then return it from `getSkill()`.
 
-## Sprites
-Transparent PNG, cropped tightly. Heroes face right, enemies face left. Match file names exactly, including capitals.
+## Reset your data
+Close the game, then delete `saves/save.properties`.
+
+## Before sharing publicly
+Replace characters and art from existing series with original ones.

@@ -25,18 +25,12 @@ public abstract class Unit {
         this.y = y;
     }
 
-    // called every tick; true when ready to attack
-    public boolean isReady() {
+    // runs every tick, only counts down the effects
+    public void tick() {
+        if (attackAnim > 0) attackAnim--;
+        if (damageTimer > 0) damageTimer--;
         if (reflectTimer > 0) reflectTimer--;
         if (skillTimer > 0) skillTimer--;
-        if(damageTimer > 0) damageTimer--;
-            if(attackAnim > 0) attackAnim--;
-                timer++;
-                if (timer >= cooldown) {
-                    timer = 0;
-                    return true;
-                }
-                return false;
     }
 
     public void takeDamage(int damage) {
@@ -48,7 +42,7 @@ public abstract class Unit {
 
     public void heal() {
         reflectTimer = 0;
-        hp = maxHp;
+        hp = getMaxHp();
         damageTimer = 0;
     }
 
@@ -87,7 +81,7 @@ public abstract class Unit {
     }
 
     public void healPercent(int percent) {
-        hp = Math.min(maxHp, hp + maxHp * percent / 100);
+        hp = Math.min(getMaxHp(), hp + getMaxHp() * percent / 100);
     }
 
     public boolean showsBanner() { return false; }
@@ -98,7 +92,7 @@ public abstract class Unit {
     public int getSkillTimer() { return skillTimer; }
     public abstract String getSpriteFolder();
     public abstract java.awt.Color getColor(); // box color if no image
-    public int getSpriteHeight() { return 130; }    
+    public int getSpriteHeight() { return 90; }    
     public boolean isAlive() { return hp > 0; }
     public int getHp() { return hp; }
     public int getMaxHp() { return maxHp; }

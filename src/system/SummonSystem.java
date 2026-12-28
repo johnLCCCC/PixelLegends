@@ -34,27 +34,30 @@ public class SummonSystem {
             player.addHero(hero);
             return new Result(hero, "NEW!");
         }
-        if (owned.isMaxLevel()) {
-            player.addGems(50);
-            return new Result(owned, "MAX LEVEL: +50 gems");
+        int refund;
+        switch (owned.getRarity()) {
+            case MYTHIC:    refund = 100; break;
+            case LEGENDARY: refund = 25;  break;
+            case EPIC:      refund = 10;  break;
+            default:        refund = 5;
         }
-        owned.levelUp();
-        return new Result(owned, "DUPLICATE: level up!");
+        player.addGems(refund);
+        return new Result(owned, "+" + refund + " gems");
     }
 
-    public static int rate(Rarity r) {
+    public static double rate(Rarity r) {
         switch (r) {
-            case MYTHIC:    return 2;
-            case LEGENDARY: return 10;
+            case MYTHIC:    return 0.5;
+            case LEGENDARY: return 5;
             case EPIC:      return 28;
-            case RARE:      return 60;
+            case RARE:      return 66.5;
             default:        return 0;
         }
     }
 
     private static Rarity rollRarity() {
-        int roll = RANDOM.nextInt(100);
-        int total = 0;
+        double roll = RANDOM.nextDouble() * 100;
+        double total = 0;
         for (Rarity r : Rarity.values()) {
             total += rate(r);
             if (roll < total) return r;

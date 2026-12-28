@@ -1,20 +1,25 @@
 package system;
 
 import data.PlayerData;
+import entity.Boss;
 import entity.Enemy;
 import entity.Hero;
+import entity.Skill;
 import entity.Unit;
 import java.util.ArrayList;
 import java.util.List;
-import entity.Boss;
-import entity.Skill;
 
 public class BattleManager {
+    private static final int TURN_DELAY = 14;  // ticks after an attack
+    private static final int SKILL_DELAY = 30; // ticks after a special
+
     private final PlayerData player;
     private final List<Hero> heroes;
     private final List<Enemy> enemies = new ArrayList<>();
     private int wave = 1;
-    private int defeatTimer = 0; // ticks left to show "Defeated"
+    private int defeatTimer = 0;
+    private int turnTimer = 0;
+    private int turn = 0;
 
     public BattleManager(PlayerData player) {
         this.player = player;
@@ -23,44 +28,76 @@ public class BattleManager {
     }
 
     public void update() {
+        for (Hero h : heroes) h.tick();
+        for (Enemy e : enemies) e.tick();
+
         if (defeatTimer > 0) {
             defeatTimer--;
             if (defeatTimer == 0) restart();
             return;
         }
 
-        attack(heroes, enemies);
-        attack(enemies, heroes);
+        // wait for the current turn to finish
+        if (turnTimer > 0) {
+            turnTimer--;
+            return;
+        }
 
         if (firstAlive(heroes) == null) {
-            defeatTimer = 60; // about 2 seconds
+            defeatTimer = 60;
         } else if (firstAlive(enemies) == null) {
-            player.addGems(20 + wave * 5);
-            if (wave % 10 == 0) player.addGems(200);
-            wave++;
-            player.recordWave(wave);
-            healHeroes();
-            spawnWave();
+            nextWave();
+        } else {
+            takeTurn();
         }
     }
 
-    private void attack(List<? extends Unit> attackers, List<? extends Unit> targets) {
-        for (Unit a : attackers) {
-            if (!a.isAlive() || !a.isReady()) continue;
-            Unit target = firstAlive(targets);
-            if (target == null) continue;
+    private void takeTurn() {
+        // alternate hero and enemy, by position
+        List<Unit> order = new ArrayList<>();
+        for (int i = 0; i < Math.max(heroes.size(), enemies.size()); i++) {
+            if (i < heroes.size()) order.add(heroes.get(i));
+            if (i < enemies.size()) order.add(enemies.get(i));
+        }
 
-            if (a.getMana() >= 100) {
-                Skill skill = a.getSkill();
-                if (skill.attacks) a.startAttack(target);
-                a.resetMana();
-                a.showSkill(skill.label);
-                skill.use(a, attackers, targets, target);
-            } else {
-                a.startAttack(target);
-                a.hit(target, a.getAttack());
+        for (int n = 0; n < order.size(); n++) {
+            Unit u = order.get(turn % order.size());
+            turn++;
+            if (u.isAlive()) { // fallen units are skipped
+                act(u);
+                return;
             }
         }
+    }
+
+    private void act(Unit a) {
+        boolean isHero = heroes.contains(a);
+        List<? extends Unit> allies = isHero ? heroes : enemies;
+        List<? extends Unit> targets = isHero ? enemies : heroes;
+        Unit target = firstAlive(targets);
+        if (target == null) return;
+
+        if (a.getMana() >= 100) {
+            Skill skill = a.getSkill();
+            if (skill.attacks) a.startAttack(target);
+            a.resetMana();
+            a.showSkill(skill.label);
+            skill.use(a, allies, targets, target);
+            turnTimer = SKILL_DELAY;
+        } else {
+            a.startAttack(target);
+            a.hit(target, a.getAttack());
+            turnTimer = TURN_DELAY;
+        }
+    }
+
+    private void nextWave() {
+        player.addGems(2 + wave * 5);
+        if (wave % 10 == 0) player.addGems(100);
+        wave++;
+        player.recordWave(wave);
+        healHeroes();
+        spawnWave();
     }
 
     private Unit firstAlive(List<? extends Unit> units) {
@@ -71,6 +108,7 @@ public class BattleManager {
     }
 
     private void spawnWave() {
+        turn = 0; // Front L always starts
         enemies.clear();
         if (wave % 10 == 0) {
             enemies.add(new Boss(wave, 500, 270));
@@ -87,8 +125,8 @@ public class BattleManager {
     private void restart() {
         wave = 1;
         healHeroes();
-        spawnWave();
         for (Hero h : heroes) h.resetMana();
+        spawnWave();
     }
 
     public List<Hero> getHeroes() { return heroes; }

@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import system.BattleManager;
@@ -31,6 +30,10 @@ public class BattlePanel extends JPanel {
     private double speed = 1;
     private int ticks = 0;
     private SummonPanel summonPopup;
+    private int lastWave = 0;
+    private int waveBannerTimer = 0;
+    private PlayPanel playPopup;
+    private RaidPanel raidPopup;
 
     public BattlePanel(PlayerData player) {
         this.player = player;
@@ -50,6 +53,20 @@ public class BattlePanel extends JPanel {
         summonPopup.setVisible(false);
         add(summonPopup);
 
+        raidPopup = new RaidPanel(player,
+                mode -> System.out.println("Raid selected: " + mode.label));
+        raidPopup.setBounds(150, 35, 400, 320);
+        raidPopup.setVisible(false);
+        add(raidPopup);
+
+        playPopup = new PlayPanel(() -> {
+            raidPopup.refresh();
+            raidPopup.setVisible(true);
+        });
+        playPopup.setBounds(220, 90, 260, 250);
+        playPopup.setVisible(false);
+        add(playPopup);
+
         addMenuButtons();
         addSpeedButtons();
 
@@ -63,6 +80,13 @@ public class BattlePanel extends JPanel {
             }
             if(summonPopup.isVisible()) summonPopup.update();
 
+            if (battle.getWave() != lastWave) {
+                lastWave = battle.getWave();
+                waveBannerTimer = 40; // about 1.3 seconds
+            } else if (waveBannerTimer > 0 && !paused) {
+                waveBannerTimer--;
+            }
+
             repaint();
         }).start();
     }
@@ -70,13 +94,10 @@ public class BattlePanel extends JPanel {
     private void addMenuButtons() {
         JButton play = menuButton("PLAY", new Color(200, 65, 60), 10, 90, 70, 65);
         play.addActionListener(e -> {
-            String[] modes = {"Infinite", "Story", "Raids"};
-            int choice = JOptionPane.showOptionDialog(this, "Choose a mode", "Play",
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                    null, modes, modes[0]);
-            if (choice > 0) {
-                JOptionPane.showMessageDialog(this, modes[choice] + " is coming soon");
-            }
+            popup.setVisible(false);
+            summonPopup.setVisible(false);
+            playPopup.setVisible(!playPopup.isVisible());
+            raidPopup.setVisible(false);
         });
 
         JButton storage = menuButton("STORAGE", new Color(125, 80, 200), 10, 165, 70, 65);
@@ -84,6 +105,7 @@ public class BattlePanel extends JPanel {
             popup.refresh();
             popup.setVisible(!popup.isVisible());
             summonPopup.setVisible(false);
+            raidPopup.setVisible(false);
         });
 
         // these two do nothing yet
@@ -93,6 +115,7 @@ public class BattlePanel extends JPanel {
             popup.setVisible(false);
             summonPopup.update();
             summonPopup.setVisible(true);
+            raidPopup.setVisible(false);
         });
     }
 
@@ -175,6 +198,7 @@ public class BattlePanel extends JPanel {
 
         drawHeader(g);
         drawTeamCards(g);
+        drawWaveBanner(g);
         drawBanners(g);
     }
 
@@ -289,6 +313,16 @@ public class BattlePanel extends JPanel {
 
             drawHpBar(g, h, x + 58, 415, 63);   // HP with numbers
             drawManaBar(g, h, x + 58, 431, 63); // blue bar below it
+
+            if (!h.isAlive()) {
+                g.setColor(new Color(0, 0, 0, 170)); // see-through black
+                g.fillRect(x, 378, 126, 67);
+
+                g.setColor(Color.RED);
+                g.setFont(new Font("Arial", Font.BOLD, 16));
+                g.drawString("FALLEN", x + 35, 418);
+            }
+
             x += 129;
         }
     }
@@ -298,5 +332,16 @@ public class BattlePanel extends JPanel {
         g.fillRect(x, y, width, 5);
         g.setColor(new Color(60, 150, 255));
         g.fillRect(x, y, width * u.getMana() / 100, 5);
+    }
+
+    private void drawWaveBanner(Graphics g) {
+        if (waveBannerTimer <= 0) return;
+        boolean boss = battle.getWave() % 10 == 0;
+
+        g.setColor(boss ? new Color(120, 20, 30, 210) : new Color(30, 20, 60, 190));
+        g.fillRect(0, 145, getWidth(), 55);
+
+        drawCentered(g, boss ? "BOSS WAVE!" : "WAVE " + battle.getWave(),
+                183, 30, new Color(255, 210, 80));
     }
 }
