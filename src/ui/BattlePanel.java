@@ -96,13 +96,15 @@ public class BattlePanel extends JPanel {
         addSpeedButtons();
 
         new Timer(33, e -> {
-            if (!paused) {
-                ticks += speed;
-                while (ticks >= 1) {
-                    battle.update();
-                    ticks--;
-                }
+        // the battle waits while the wave banner is showing
+        if (!paused && waveBannerTimer == 0) {
+            ticks += speed;
+            // stop right away if a new wave just spawned
+            while (ticks >= 1 && battle.getWave() == lastWave) {
+                battle.update();
+                ticks--;
             }
+        }
             if(summonPopup.isVisible()) summonPopup.update();
 
             if (battle.getWave() != lastWave) {
@@ -186,59 +188,97 @@ public class BattlePanel extends JPanel {
         return b;
     }
 
-    private void drawBanners(Graphics g) {
-        int y = 110;
-        for (Unit u : battle.getHeroes()) {
-            if (!u.isAlive() || !u.showsBanner() || u.getSkillTimer() <= 0) continue;
-
-            int age = 30 - u.getSkillTimer();
-            int x = 90 - Math.max(0, 5 - age) * 60; // slide in
-
-            g.setColor(new Color(30, 20, 60, 230));
-            g.fillRect(x, y, 220, 46);
-            g.setColor(new Color(215, 175, 55));
-            g.drawRect(x, y, 220, 46);
-
-            Image img = sprite(u);
-            if (img != null) {
-                int w = img.getWidth(null);
-                int side = Math.min(w, img.getHeight(null) * 6 / 10);
-                int sx = (w - side) / 2;
-                g.drawImage(img, x + 3, y + 3, x + 43, y + 43, sx, 0, sx + side, side, null);
-            } else {
-                g.setColor(u.getColor());
-                g.fillRect(x + 3, y + 3, 40, 40);
-            }
-
-            g.setFont(new Font("Arial", Font.PLAIN, 11));
-            g.setColor(Color.LIGHT_GRAY);
-            g.drawString(u.getName(), x + 52, y + 18);
-            g.setFont(new Font("Arial", Font.BOLD, 16));
-            g.setColor(new Color(255, 210, 80));
-            g.drawString(u.getSkillName().toUpperCase(), x + 52, y + 37);
-
-            y += 52; // stack if several fire together
-        }
-    }
-
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
 
-        if (background != null) {
-            g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
+        Unit special = null;
+        for (Unit u : battle.getHeroes()) {
+            if (u.isAlive() && u.getSkillTimer() > 0) special = u;
         }
 
-        // lower units are drawn last, so they appear in front
+        if (special == null) {
+            drawScene(g);
+            drawWaveBanner(g);
+            return;
+        }
+
+        // pixel blur: draw the screen small, then stretch it back
+        BufferedImage small = new BufferedImage(getWidth() / 4, getHeight() / 4,
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D sg = small.createGraphics();
+        sg.scale(0.25, 0.25);
+        drawScene(sg);
+        sg.dispose();
+
+        g.drawImage(small, 0, 0, getWidth(), getHeight(), null);
+        g.setColor(new Color(0, 0, 0, 120)); // darken
+        g.fillRect(0, 0, getWidth(), getHeight());
+        drawSpecialBanner(g, special);
+    }
+
+    private void drawScene(Graphics g) {
+        Graphics2D field = (Graphics2D) g.create();
+        field.translate(battle.getShake(), 0);
+
+        if (background != null) {
+            field.drawImage(background, -8, 0, getWidth() + 16, getHeight(), null);
+        }
+
         List<Unit> units = new ArrayList<>(battle.getHeroes());
         units.addAll(battle.getEnemies());
         units.sort(Comparator.comparingInt(Unit::getDrawY));
-        for (Unit u : units) drawUnit(g, u);
+        for (Unit u : units) drawUnit(field, u);
+        for (Unit u : units) drawShot(field, u);
+        SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEnemies(), battle.getEffectAge());
+        field.dispose();
 
         drawHeader(g);
         drawTeamCards(g);
-        drawWaveBanner(g);
-        drawBanners(g);
+    }
+
+    private void drawSpecialBanner(Graphics g, Unit u) {
+        int t = u.getSkillTimer(); // counts 30 down to 0
+        int w = getWidth();
+        int x = 0;
+        if (t > 24) x = -(t - 24) * w / 6;      // slide in from the left
+        else if (t <= 6) x = (7 - t) * w / 6;   // slide out to the right
+
+        int y = 150;
+        Color color = u.getEffectColor(); // element color
+
+        g.setColor(new Color(25, 18, 50));
+        g.fillRect(x, y, w, 130);
+
+        // clean frame: thick element bar with a thin white line inside
+        g.setColor(color);
+        g.fillRect(x, y, w, 6);
+        g.fillRect(x, y + 124, w, 6);
+        g.setColor(new Color(255, 255, 255, 180));
+        g.fillRect(x, y + 9, w, 2);
+        g.fillRect(x, y + 119, w, 2);
+
+        // portrait border uses the element color too
+        g.setColor(color);
+
+        // big portrait
+        g.fillRect(x + 58, y + 13, 108, 104);
+        Image img = sprite(u);
+        if (img != null) {
+            int iw = img.getWidth(null);
+            int side = Math.min(iw, img.getHeight(null) * 6 / 10);
+            int sx = (iw - side) / 2;
+            g.setColor(new Color(45, 35, 80));
+            g.fillRect(x + 62, y + 15, 100, 100);
+            g.drawImage(img, x + 62, y + 15, x + 162, y + 115, sx, 0, sx + side, side, null);
+        }
+
+        g.setFont(new Font("Arial", Font.BOLD, 20));
+        g.setColor(Color.WHITE);
+        g.drawString(u.getName(), x + 200, y + 50);
+        g.setFont(new Font("Arial", Font.BOLD, 36));
+        g.setColor(color);
+        g.drawString(u.getSkillName().toUpperCase(), x + 200, y + 95);
     }
 
     private void drawHeader(Graphics g) {
@@ -359,6 +399,35 @@ public class BattlePanel extends JPanel {
         g2.setColor(Color.WHITE);
         g2.drawArc(cx - 45, cy - 45, 90, 90, start, 90);
         g2.dispose();
+    }
+
+    // pixel orb flying from the shooter to the unit being hit
+    private void drawShot(Graphics g, Unit target) {
+        double p = target.getShotProgress();
+        if (p < 0) return;
+
+        int endX = target.getDrawX() + 30;
+        int endY = target.getDrawY() + 60 - target.getSpriteHeight() / 2;
+        int startX = target.getShotX() + (endX > target.getShotX() ? 54 : 6); // front of shooter
+        int startY = target.getShotY() + 15; // middle of shooter
+
+        // tail: small squares behind the orb
+        g.setColor(target.getShotColor());
+        for (int i = 1; i <= 3; i++) {
+            double t = p - i * 0.12;
+            if (t < 0) break;
+            int tx = (int) (startX + (endX - startX) * t);
+            int ty = (int) (startY + (endY - startY) * t);
+            g.fillRect(tx - 3, ty - 3, 6, 6);
+        }
+
+        // orb: a chunky plus shape with a white center
+        int x = (int) (startX + (endX - startX) * p);
+        int y = (int) (startY + (endY - startY) * p);
+        g.fillRect(x - 10, y - 5, 20, 10);
+        g.fillRect(x - 5, y - 10, 10, 20);
+        g.setColor(Color.WHITE);
+        g.fillRect(x - 5, y - 5, 10, 10);
     }
 
     // a one-color silhouette of the sprite, made once and reused

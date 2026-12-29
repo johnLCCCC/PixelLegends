@@ -17,6 +17,8 @@ public abstract class Unit {
     private static final int FLASH = 6;     // how long a hit shows
     private int impactTimer = 0;
     private java.awt.Color slashColor;      // null = no slash
+    private java.awt.Color shotColor;       // null = no shot
+    private int shotX, shotY;               // where the shot came from
     
 
     public Unit(String name, int hp, int attack, int cooldown, int x, int y) {
@@ -35,13 +37,14 @@ public abstract class Unit {
         if (damageTimer > 0) damageTimer--;
         if (reflectTimer > 0) reflectTimer--;
         if (skillTimer > 0) skillTimer--;
+        if (impactTimer > 0) impactTimer--;   // add this
     }
 
     public void takeDamage(int damage) {
         hp = Math.max(0, hp - damage);
         lastDamage = damage;
         damageTimer = 20;
-        gainMana(10);
+        gainMana(showsBanner() ? 25 : 20); // heroes charge faster, enemies stay the same
     }
 
     public void heal() {
@@ -83,6 +86,16 @@ public abstract class Unit {
     public boolean hasImpact() { return impactTimer > 0; }
     public int getImpact() { return impactTimer <= FLASH ? impactTimer : 0; }
     public java.awt.Color getSlashColor() { return slashColor; }
+    public java.awt.Color getShotColor() { return shotColor; }
+    public int getShotX() { return shotX; }
+    public int getShotY() { return shotY; }
+
+        // 0.0 = just fired, close to 1.0 = almost there, -1 = no shot
+    public double getShotProgress() {
+        if (shotColor == null || impactTimer <= FLASH) return -1;
+        return (DASH / 2 + FLASH - impactTimer) / (double) (DASH / 2);
+    }
+
     public java.awt.Color getEffectColor() { return new java.awt.Color(190, 30, 40); }
 
     public void gainMana(int amount) { mana = Math.min(100, mana + amount); }
@@ -95,6 +108,9 @@ public abstract class Unit {
         target.takeDamage(damage);
         target.impactTimer = DASH / 2 + FLASH; // shows when the attacker arrives
         target.slashColor = isMelee() ? getEffectColor() : null;
+        target.shotColor = isMelee() ? null : getEffectColor();
+        target.shotX = x;
+        target.shotY = y;
         if (target.reflectTimer > 0) takeDamage(damage / 2);
     }
 
@@ -105,10 +121,11 @@ public abstract class Unit {
     public boolean showsBanner() { return false; }
     public void setPosition(int x, int y) { this.x = x; this.y = y; }
     
-    public void startReflect(int ticks) { 
-        if(impactTimer > 0) impactTimer--;
-        reflectTimer = ticks; 
+    public void startReflect(int ticks) {
+        reflectTimer = ticks;
     }
+
+    public void clearShot() { shotColor = null; }
 
     public void showSkill(String name) { skillName = name; skillTimer = 30; }
     public String getSkillName() { return skillName; }

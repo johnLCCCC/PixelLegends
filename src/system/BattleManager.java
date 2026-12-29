@@ -12,6 +12,7 @@ import entity.Warlord;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import ui.SpecialEffects;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;
@@ -23,13 +24,19 @@ public class BattleManager {
     private int wave = 1;
     private int defeatTimer = 0;
     private int turnTimer = 0;
-    private int turn = 0;
+    private final List<Unit> heroLine = new ArrayList<>();   // heroes still waiting
+    private final List<Unit> enemyLine = new ArrayList<>();  // enemies still waiting
+    private boolean enemyNext = false;
     private int rewardOre;
 
     private RaidMode raid = null;   // null = Infinite
     private String raidResult = ""; // "VICTORY" or "DEFEAT"
     private int rewardGems;
     private Gear rewardGear;
+    private int shakeTimer = 0;
+    private Unit caster, casterTarget; // a hero waiting for the banner to finish
+    private static final int EFFECT_TICKS = 48; 
+    private int effectTimer = -1;               // -1 = no effect playing
 
     public BattleManager(PlayerData player) {
         this.player = player;
@@ -38,6 +45,7 @@ public class BattleManager {
     }
 
     public void update() {
+        if (shakeTimer > 0) shakeTimer--;
         for (Hero h : heroes) h.tick();
         for (Enemy e : enemies) e.tick();
 
@@ -46,6 +54,29 @@ public class BattleManager {
         if (defeatTimer > 0) {
             defeatTimer--;
             if (defeatTimer == 0) restart();
+            return;
+        }
+
+        if (caster != null) {
+            if (!heroes.contains(caster)) {
+                caster = null;
+                effectTimer = -1;
+            } else if (caster.getSkillTimer() == 0) { // banner is done
+                boolean effect = SpecialEffects.has(caster.getName());
+                if (effectTimer < 0) effectTimer = effect ? EFFECT_TICKS : 0;
+                if (effectTimer > 0) effectTimer--;
+
+                if (effectTimer == (effect ? 16 : 0)) { // damage lands here
+                    castSkill(caster, Collections.singletonList(casterTarget), casterTarget);
+                    if (effect) {
+                        for (Enemy e : enemies) e.clearShot();
+                    }
+                }
+                if (effectTimer == 0) {
+                    caster = null;
+                    effectTimer = -1;
+                }
+            }
             return;
         }
 
@@ -66,44 +97,62 @@ public class BattleManager {
     }
 
     private void takeTurn() {
-        List<Unit> order = new ArrayList<>();
-        for (int i = 0; i < Math.max(heroes.size(), enemies.size()); i++) {
-            if (i < heroes.size()) order.add(heroes.get(i));
-            if (i < enemies.size()) order.add(enemies.get(i));
-        }
+        heroLine.removeIf(u -> !u.isAlive() || !heroes.contains(u));
+        enemyLine.removeIf(u -> !u.isAlive());
 
-        for (int n = 0; n < order.size(); n++) {
-            Unit u = order.get(turn % order.size());
-            turn++;
-            if (u.isAlive()) {
-                act(u);
-                return;
-            }
+        if (heroLine.isEmpty() && enemyLine.isEmpty()) newRound();
+
+        // take turns: hero, enemy, hero, enemy...
+        boolean heroGoes = !heroLine.isEmpty() && (!enemyNext || enemyLine.isEmpty());
+        Unit u = heroGoes ? heroLine.remove(0) : enemyLine.remove(0);
+        enemyNext = heroGoes;
+        act(u);
+    }
+
+    private void newRound() {
+        for (Hero h : heroes) {
+            if (h.isAlive()) heroLine.add(h);
         }
+        Collections.shuffle(heroLine);
+        enemyLine.addAll(enemies);
+        enemyNext = false;
     }
 
     private void act(Unit a) {
-        boolean isHero = heroes.contains(a);
-        List<? extends Unit> allies = isHero ? heroes : enemies;
-        List<? extends Unit> targets = isHero ? enemies : heroes;
-        List<Unit> picked = pickTargets(a, targets);
+        List<Unit> picked = pickTargets(a, heroes.contains(a) ? enemies : heroes);
         if (picked.isEmpty()) return;
         Unit target = picked.get(0);
 
         if (a.getMana() >= 100) {
-            Skill skill = a.getSkill();
-            if (skill.attacks) a.startAttack(target);
-            a.resetMana();
-            a.showSkill(skill.label);
-            skill.use(a, allies, skill == Skill.RAGE ? picked : targets, target);
-            turnTimer = SKILL_DELAY;
+            if (a.showsBanner()) { // heroes: banner first
+                a.showSkill(a.getSkill().label);
+                caster = a;
+                casterTarget = target;
+            } else {
+                castSkill(a, picked, target);
+            }
         } else {
+            if (a instanceof Boss || a instanceof Warlord) shakeTimer = 10;
             a.startAttack(target);
             for (Unit t : picked) {
                 a.hit(t, a.getAttack() * a.damagePercent() / 100);
             }
             turnTimer = TURN_DELAY;
         }
+    }
+
+    private void castSkill(Unit a, List<Unit> picked, Unit target) {
+        boolean isHero = heroes.contains(a);
+        List<? extends Unit> allies = isHero ? heroes : enemies;
+        List<? extends Unit> targets = isHero ? enemies : heroes;
+        Skill skill = a.getSkill();
+
+        shakeTimer = 10;
+        if (skill.attacks) a.startAttack(target);
+        a.resetMana();
+        if (!a.showsBanner()) a.showSkill(skill.label);
+        skill.use(a, allies, skill == Skill.RAGE ? picked : targets, target);
+        turnTimer = a.showsBanner() ? TURN_DELAY : SKILL_DELAY;
     }
 
     // heroes hit the first enemy, enemies pick at random
@@ -147,8 +196,10 @@ public class BattleManager {
     }
 
     private void spawnWave() {
-        turn = 0;
+        enemyLine.clear();
         enemies.clear();
+        caster = null;
+        effectTimer = -1;
 
         if (raid != null) {
             double scale = raid == RaidMode.NORMAL ? 1.0
@@ -160,6 +211,8 @@ public class BattleManager {
             enemies.add(new Enemy(wave, 490, 235));
             enemies.add(new Enemy(wave, 545, 305));
         }
+        enemyNext = false;
+        if (!heroLine.isEmpty()) enemyLine.addAll(enemies); // round carries over
     }
 
     public void startRaid(RaidMode mode) {
@@ -167,6 +220,7 @@ public class BattleManager {
         raidResult = "";
         defeatTimer = 0;
         turnTimer = 30;
+        heroLine.clear();
         healHeroes();
         for (Hero h : heroes) h.resetMana();
         spawnWave();
@@ -185,6 +239,7 @@ public class BattleManager {
 
     private void restart() {
         wave = 1;
+        heroLine.clear();
         healHeroes();
         for (Hero h : heroes) h.resetMana();
         spawnWave();
@@ -199,4 +254,14 @@ public class BattleManager {
     public String getRaidResult() { return raidResult; }
     public int getRewardGems() { return rewardGems; }
     public Gear getRewardGear() { return rewardGear; }
+    public Unit getEffectCaster() { return effectTimer > 0 ? caster : null; }
+    public Unit getEffectTarget() { return casterTarget; }
+    public int getEffectAge() { return EFFECT_TICKS - effectTimer; }
+
+    // how far to move the battlefield, 0 = still
+    public int getShake() {
+        if (shakeTimer == 0 || shakeTimer > 6) return 0; // waits for the hit to land
+        return shakeTimer % 2 == 0 ? 5 : -5;
+    }
+
 }

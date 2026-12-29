@@ -38,9 +38,9 @@ public class HeroPool {
         add("Edward", Rarity.EPIC, "Tank", "Light");
         add("Sasuke", Rarity.EPIC, "Fighter", "Dark");
         add("Sanji", Rarity.EPIC, "Fighter", "Fire");
-        add("Rimuru", Rarity.EPIC, "Range", "Dark");
+        add("Rimuru", Rarity.EPIC, "Ranged", "Dark");
         add("Ulti", Rarity.EPIC, "Fighter", "Dark");
-        add("Black Maria", Rarity.EPIC, "Range", "Dark");
+        add("Black Maria", Rarity.EPIC, "Ranged", "Dark");
 
         add("Tanjiro", Rarity.RARE, "Fighter", "Water");
         add("Killua", Rarity.RARE, "Fighter", "Light");
