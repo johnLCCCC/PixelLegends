@@ -21,7 +21,7 @@ public class BattleManager {
     private final PlayerData player;
     private final List<Hero> heroes;
     private final List<Enemy> enemies = new ArrayList<>();
-    private int wave = 100;
+    private int wave = 1;
     private int defeatTimer = 0;
     private int turnTimer = 0;
     private final List<Unit> heroLine = new ArrayList<>();   // heroes still waiting

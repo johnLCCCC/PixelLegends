@@ -283,7 +283,8 @@ public class BattlePanel extends JPanel {
         } else {
             field = (Graphics2D) g.create();
         }
-        field.translate(battle.getShake(), 0);
+        field.translate(battle.getShake()
+            + SpecialEffects.shake(battle.getEffectCaster(), battle.getEffectAge()), 0);
 
         if (background != null) {
             field.drawImage(background, -8, 0, getWidth() + 16, getHeight(), null);

@@ -61,10 +61,19 @@ public class SpecialEffects {
                 {0, 156, 70, 203}, {1, 206, 69, 245}                   // clock burst, frozen
             });
         // Divine and Secret: one picture each, animated in code, longer
+        add("Broly", "broly.png", Color.WHITE,
+            new Color(130, 255, 60), new Color(80, 230, 50), new int[][] {
+            {56, 0, 94, 35}, {38, 46, 112, 94}, {22, 106, 126, 178},  // charge
+            {11, 190, 135, 235},                                      // flying
+            {0, 244, 146, 327}, {7, 332, 147, 388}                    // explosion, debris
+        });
+
         add("Jinwoo", "jinwoo.png", Color.WHITE,
                 new Color(150, 60, 255), new Color(150, 60, 255));
+
         add("Orihime", "orihime.png", Color.WHITE,
                 new Color(255, 200, 70), new Color(255, 200, 70));
+
         if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = 72; // 48 + 24 frozen
         for (String name : new String[]{"Jinwoo", "Orihime"}) {
             if (EFFECTS.containsKey(name)) EFFECTS.get(name).ticks = LONG;
@@ -170,6 +179,12 @@ public class SpecialEffects {
             drawShield(g, fx, enemies, age); // here the targets are your heroes
             return;
         }
+
+        if (caster.getName().equals("Broly")) {
+            drawGigantic(g, fx, x, y, enemies, age);
+            return;
+        }
+
 
         if (fx.frames != null) {
             if (fx.beam) drawBeam(g, fx, x, y, enemies, age);
@@ -900,6 +915,100 @@ public class SpecialEffects {
             g.fillRect(x + (int) (Math.cos(angle) * d) - 3,
                     y + (int) (Math.sin(angle) * d) - 3, 6, 6);
         }
+    }
+
+
+    // Broly: the ground cracks, a tiny orb swells into a meteor, then everything blows up
+    private static void drawGigantic(Graphics g, Effect fx, int x, int y,
+                                     List<? extends Unit> enemies, int age) {
+        int endX = 0, endY = 0;
+        for (Unit e : enemies) {
+            endX += e.getX() + 30;
+            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
+        }
+        endX /= enemies.size();
+        endY /= enemies.size();
+        int floor = y + 45;
+        Color lime = new Color(130, 255, 60);
+
+        if (age < HIT) {
+            drawCracks(g, x - 50, floor, Math.min(130, age * 7), lime);
+            for (int i = 0; i < 20; i++) { // aura flames around Broly
+                int rise = (age * 9 + i * 23) % 110;
+                int px = x - 90 + (i * 31) % 80;
+                g.setColor(i % 4 == 0 ? Color.WHITE : lime);
+                g.fillRect(px, floor - rise, 5, 16 - rise / 10);
+            }
+        }
+
+        if (age < 14) {          // spark, then orb
+            drawScaled(g, fx, age < 7 ? 0 : 1, x, y, 1.5);
+        } else if (age < 22) {   // power builds
+            drawCharge(g, fx, x, y, age);
+            drawScaled(g, fx, 2, x, y - (age - 14) * 4, 1.5);
+        } else if (age < HIT) {  // tiny orb that keeps swelling as it flies
+            double done = (age - 22) / (double) (HIT - 22);
+            drawScaled(g, fx, 3, x + (int) ((endX - x) * done),
+                    y - 30 + (int) ((endY - y + 30) * done), 0.4 + done * done * 2);
+        } else {
+            int t = age - HIT;
+            drawCracks(g, endX, floor, 60 + t * 25, lime);
+
+            int r = 40 + t * 24;              // green dome of energy
+            int alpha = Math.max(0, 180 - t * 12);
+            g.setColor(new Color(60, 220, 40, alpha));
+            g.fillArc(endX - r, floor - r, r * 2, r * 2, 0, 180);
+            g.setColor(new Color(220, 255, 180, alpha));
+            g.drawArc(endX - r, floor - r, r * 2, r * 2, 0, 180);
+
+            drawScaled(g, fx, t < 8 ? 4 : 5, endX, endY, 2 + Math.min(t, 6) * 0.15);
+
+            for (int i = 0; i < 18; i++) {    // rocks fly up, then fall
+                int px = endX + ((i * 47) % 36 - 18) * t;
+                int py = floor - t * (14 + i % 5 * 4) + t * t;
+                int size = 7 + i % 3 * 5;
+                g.setColor(new Color(70, 95, 85));
+                g.fillRect(px, py, size, size);
+                g.setColor(new Color(130, 160, 140)); // lit corner
+                g.fillRect(px, py, size / 2, size / 2);
+            }
+            drawImpact(g, fx, enemies, t);
+        }
+    }
+
+    // jagged glowing cracks spreading along the floor
+    private static void drawCracks(Graphics g, int x, int y, int reach, Color glow) {
+        for (int i = 0; i < 6; i++) {
+            int way = i % 2 == 0 ? 1 : -1;
+            int px = x, py = y;
+            for (int d = 20; d <= reach; d += 20) {
+                int nx = x + way * d;
+                int ny = y + (i / 2 - 1) * d / 5 + (d / 20 % 2 == 0 ? 7 : -7);
+                g.setColor(Color.BLACK);
+                g.drawLine(px, py + 3, nx, ny + 3);
+                g.setColor(glow);
+                g.drawLine(px, py, nx, ny);
+                g.drawLine(px, py + 1, nx, ny + 1);
+                px = nx;
+                py = ny;
+            }
+        }
+    }
+
+    // one sprite frame centered on (cx, cy) at any size
+    private static void drawScaled(Graphics g, Effect fx, int frame, int cx, int cy, double scale) {
+        int[] f = fx.frames[frame];
+        int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
+        g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
+    }
+
+    // extra screen shake: a rumble while Broly charges, a hard quake on impact
+    public static int shake(Unit caster, int age) {
+        if (caster == null || !caster.getName().equals("Broly")) return 0;
+        int power = 0;
+        if (age < 22) power = 3;
+        if (age >= HIT && age < HIT + 12) power = HIT + 12 - age;
+        return age % 2 == 0 ? power : -power;
     }
 
     // particles and color flash, used by every effect
