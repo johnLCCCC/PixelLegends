@@ -103,6 +103,7 @@ public abstract class Unit {
     public int getMana() { return mana; }
 
     public abstract Skill getSkill();
+    public String getSpecialName() { return getSkill().label; }
 
     public void hit(Unit target, int damage) {
         target.takeDamage(damage);

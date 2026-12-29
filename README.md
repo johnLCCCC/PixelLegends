@@ -13,14 +13,16 @@ The game saves every 30 seconds, after a raid win and when you close the window.
 src/
   Main.java
   ui/      GameFrame, BattlePanel, StoragePanel, GearPanel, UpgradePanel,
-           SummonPanel, PlayPanel, RaidPanel, RaidResultPanel, Theme
+           SummonPanel, PlayPanel, RaidPanel, RaidResultPanel, Theme,
+           SpecialEffects
   entity/  Unit, Hero, Enemy, Boss, Warlord, Minion, Skill
   system/  BattleManager, SaveManager, SummonSystem
   data/    PlayerData, HeroPool, Rarity, Gear, GearItem, Tier, RaidMode
   util/    SpriteLoader
 assets/
   heroes/       <hero name>.png
-  enemies/      Enemy.png, Boss.png, Warlord.png
+  enemies/      Enemy.png, Boss.png, Warlord.png, WarlordPhase2.png
+  effects/      gojo, naruto, sukuna, goku, jinwoo, orihime (.png)
   gear/         IRON.png, STEEL.png, DRAGON_ARMOR.png, ONI_BLADE.png, CELESTIAL_RELIC.png
   backgrounds/  battle.png
 saves/          save.properties (created automatically)
@@ -32,7 +34,8 @@ saves/          save.properties (created automatically)
 - Summon x1, x10, x50 with featured banner and picture pool
 - Storage: heroes, team swap, upgrades, gear
 - Gear: two slots, levels, tier rerolls, salvage
-- Raids: one boss, three difficulties, gem, ore and gear rewards
+- Raids: one boss, three difficulties, second phase on Hard and Nightmare
+- Animated specials for Gojo, Naruto, Sukuna, Goku, Jinwoo and Orihime
 
 ## Add content
 - **Hero:** add a line in `HeroPool` with a unique name, then add `assets/heroes/<name>.png`.

@@ -35,7 +35,6 @@ public class BattleManager {
     private Gear rewardGear;
     private int shakeTimer = 0;
     private Unit caster, casterTarget; // a hero waiting for the banner to finish
-    private static final int EFFECT_TICKS = 48; 
     private int effectTimer = -1;               // -1 = no effect playing
     private int waveBonus = 0;
     private int awakenTimer = 0;
@@ -69,8 +68,9 @@ public class BattleManager {
                 caster = null;
                 effectTimer = -1;
             } else if (caster.getSkillTimer() == 0) { // banner is done
-                boolean effect = SpecialEffects.has(caster.getName());
-                if (effectTimer < 0) effectTimer = effect ? EFFECT_TICKS : 0;
+                int length = SpecialEffects.ticks(caster.getName());
+                boolean effect = length > 0;
+                if (effectTimer < 0) effectTimer = length;
                 if (effectTimer > 0) effectTimer--;
 
                 if (effectTimer == (effect ? 16 : 0)) { // damage lands here
@@ -134,7 +134,7 @@ public class BattleManager {
 
         if (a.getMana() >= 100) {
             if (a.showsBanner()) { // heroes: banner first
-                a.showSkill(a.getSkill().label);
+                a.showSkill(a.getSpecialName());
                 caster = a;
                 casterTarget = target;
             } else {
@@ -291,7 +291,16 @@ public class BattleManager {
     public Gear getRewardGear() { return rewardGear; }
     public Unit getEffectCaster() { return effectTimer > 0 ? caster : null; }
     public Unit getEffectTarget() { return casterTarget; }
-    public int getEffectAge() { return EFFECT_TICKS - effectTimer; }
+
+    // Blast hits every enemy, Group Heal covers your team, others hit one
+    public List<? extends Unit> getEffectTargets() {
+        if (caster != null && caster.getSkill() == Skill.GROUP_HEAL) return heroes;
+        if (caster == null || caster.getSkill() == Skill.BLAST) return enemies;
+        return Collections.singletonList(casterTarget);
+    }
+    public int getEffectAge() {
+        return caster == null ? 0 : SpecialEffects.ticks(caster.getName()) - effectTimer;
+    }
     public int getAwakenTimer() { return awakenTimer; }
 
     // how far to move the battlefield, 0 = still

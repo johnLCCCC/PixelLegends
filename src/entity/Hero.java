@@ -95,6 +95,20 @@ public class Hero extends Unit {
         }
     }
 
+    // only the name shown changes, the skill itself stays the same
+    @Override
+    public String getSpecialName() {
+        switch (name) {
+            case "Gojo":   return "Hollow Purple";
+            case "Naruto": return "Rasenshuriken";
+            case "Sukuna": return "World Slash";
+            case "Goku":   return "Kamehameha";
+            case "Jinwoo": return "Arise";
+            case "Orihime": return "Soten Kisshun";
+            default:       return super.getSpecialName();
+        }
+    }
+
     @Override
     public java.awt.Color getEffectColor() {
         switch (element) {

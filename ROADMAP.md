@@ -3,22 +3,21 @@
 ## Done
 - Turn-based battle, waves, bosses, specials, autosave
 - Storage, team swap, hero upgrades
-- Summon and pool redesign
-- Raid battle, menu and rewards
+- Summon and pool redesign, Divine and Secret units
+- Raid battle, menu, rewards and Warlord phase 2
 - Gear: slots, levels, tiers, salvage, upgrade screen
-- Consistent X buttons and themed panels
+- Screen shake, pixel shots, shuffled hero turns
+- Gem rewards with indicators
+- Special effects for Gojo, Naruto, Sukuna, Goku, Jinwoo, Orihime
 
 ## Test next
-1. Dash effects (afterimages, slash, hit flash)
-2. Raid win auto-return, X button, arrow limits
-3. Moving backgrounds on every panel
-4. Upgrade screen on equipped and unequipped gear
-5. Gear levels, tiers and ore stay after a restart
-6. Remove test values (`addGear`, `addOre`, gems, starting wave)
+1. Jinwoo and Orihime specials
+2. A fresh start (back up, then delete `saves/save.properties`)
 
 ## Next
-1. Energy shots for ranged heroes and screen shake
-2. Balance: raid PWR, boss damage, gem and ore income
+1. Fix Orihime's base stats (`SECRET` case in `HeroPool`)
+2. Balance raid PWR and boss damage
+3. More hero specials
 
 ## Later
 - Story mode

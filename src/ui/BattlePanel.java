@@ -284,7 +284,7 @@ public class BattlePanel extends JPanel {
             field.setColor(Color.YELLOW);
             field.drawString("+" + e.getGems(), e.getX(), e.getY() - 40 + e.getGemTimer());
         }
-        SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEnemies(), battle.getEffectAge());
+        SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
         field.dispose();
 
         drawHeader(g);

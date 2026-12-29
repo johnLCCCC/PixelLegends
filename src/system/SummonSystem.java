@@ -51,9 +51,9 @@ public class SummonSystem {
         switch (r) {
             case DIVINE:    return 0.01;
             case SECRET:    return 0.49;
-            case MYTHIC:    return 1.5;
-            case LEGENDARY: return 5;
-            case EPIC:      return 28;
+            case MYTHIC:    return 0.5;
+            case LEGENDARY: return 4;
+            case EPIC:      return 30;
             case RARE:      return 65;
             default:        return 0;
         }
