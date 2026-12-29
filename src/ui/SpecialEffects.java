@@ -107,6 +107,21 @@ public class SpecialEffects {
             {0, 244, 146, 327}, {7, 332, 147, 388}                    // explosion, debris
         });
 
+        // Makima: the chains are drawn in code, the seal, rings and bursts come from her sheet
+        Effect makima = new Effect();
+        makima.main = new Color(220, 20, 50);
+        makima.sheet = SpriteLoader.load("assets/effects/makima.png");
+        makima.frames = new int[][] {
+            {34, 0, 80, 35}, {13, 40, 116, 77},      // seal, chain burst
+            {8, 80, 124, 115}, {3, 121, 124, 162},   // ring, glowing ring
+            {0, 166, 124, 209}, {1, 211, 120, 250}   // heal burst, broken links
+        };
+        EFFECTS.put("Makima", makima);
+
+        // Itachi: 6 flame pictures (24x32 each) and 2 crows under them
+        add("Itachi", "itachi.png", Color.WHITE,
+                new Color(230, 25, 45), new Color(230, 25, 45));
+
         add("Jinwoo", "jinwoo.png", Color.WHITE,
                 new Color(150, 60, 255), new Color(150, 60, 255));
 
@@ -243,6 +258,16 @@ public class SpecialEffects {
 
         if (caster.getName().equals("Queen")) {
             drawQueenGuard(g, caster, age);
+            return;
+        }
+
+        if (caster.getName().equals("Makima")) { // the targets are your heroes
+            drawContract(g, fx, caster, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Itachi")) {
+            drawAmaterasu(g, fx, x, y, enemies, age);
             return;
         }
 
@@ -1366,6 +1391,317 @@ public class SpecialEffects {
         }
     }
 
+    // Makima: her eyes open, chains bind the team, then pulse with healing
+    private static void drawContract(Graphics g, Effect fx, Unit makima, List<? extends Unit> team, int age) {
+        // drawn 3x smaller, then stretched, so it looks like pixel art
+        BufferedImage small = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = small.createGraphics();
+        int mx = (makima.getX() + 30) / 3;
+        int my = (makima.getY() + 12) / 3;
+        int t = age - HIT; // below 0 = before the heal
+        Color red = new Color(220, 20, 50);
+        Color pink = new Color(255, 130, 150);
+
+        // red circle under Makima
+        int wide = Math.min(30, age * 2);
+        p.setColor(new Color(220, 20, 50, t < 10 ? 130 : 60));
+        p.fillOval(mx - wide, my + 14, wide * 2, wide / 2);
+
+        int lift = 0; // each chain arcs a bit higher, so they don't overlap
+        for (Unit h : team) {
+            if (!h.isAlive()) continue;
+            if (h != makima) lift += 18;
+            int hx = (h.getX() + 30) / 3;
+            int hy = (h.getY() + 12) / 3;
+
+            // the chain grows from Makima to the hero
+            if (h != makima && age >= 16 && t < 10) {
+                double reach = Math.min(1, (age - 15) / 8.0);
+                int topX = (mx + hx) / 2;
+                int topY = Math.min(my, hy) - lift;
+                drawChain(p, mx, my, topX, topY, hx, hy, reach, t >= 0);
+
+                // healing travels down the chain, arriving on the hit
+                if (age >= 23 && t < 0) {
+                    for (int back = 2; back >= 0; back--) { // back > 0 is the trail
+                        double at = Math.max(0, (age - 23) / 9.0 - back * 0.1);
+                        int ox = curve(mx, topX, hx, at);
+                        int oy = curve(my, topY, hy, at);
+                        int size = 7 - back * 2;
+                        p.setColor(new Color(120, 255, 140, 255 - back * 80));
+                        p.fillOval(ox - size / 2, oy - size / 2, size, size);
+                    }
+                }
+            }
+
+            if (t < 0) continue;
+            int fade = Math.max(0, 255 - t * 14);
+
+            p.setColor(new Color(255, 40, 70, fade / 3)); // pillar of light
+            p.fillRect(hx - 8, hy - 24, 16, 42);
+
+            for (int i = 0; i < 3; i++) { // green heal crosses float up
+                int px = hx - 10 + i * 10;
+                int py = hy + 6 - t - i * 5 % 9;
+                p.setColor(new Color(120, 255, 140, fade));
+                p.fillRect(px - 1, py - 3, 2, 7);
+                p.fillRect(px - 3, py - 1, 6, 2);
+            }
+
+        }
+
+        for (int i = 0; i < 26 && age >= 14 && age < 44; i++) { // red specks rising
+            int rise = (age + i * 13) % 60;
+            p.setColor(i % 4 == 0 ? pink : red);
+            p.fillRect((i * 37) % 130, my + 45 - rise, 1 + i % 2, 1 + i % 2);
+        }
+
+        p.dispose();
+        g.drawImage(small, 0, 0, 702, 450, null);
+
+        if (fx.sheet != null) drawContractSprites(g, fx, makima, team, age);
+
+        if (age < 15) drawEyes(g, age);
+
+        if (t >= 0 && t < 5) { // red screen flash
+            g.setColor(new Color(255, 40, 70, 110 - t * 22));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    // the pictures from makima.png
+    private static void drawContractSprites(Graphics g, Effect fx, Unit makima,
+                                            List<? extends Unit> team, int age) {
+        int t = age - HIT;
+        int mx = makima.getX() + 30, my = makima.getY();
+
+        if (age >= 12 && age < 24) { // seal under her, then chains burst out of it
+            drawScaled(g, fx, 0, mx, my + 58, 1.6);
+            if (age >= 16) drawScaled(g, fx, 1, mx, my + 20, 0.9);
+        }
+
+        for (Unit h : team) {
+            if (!h.isAlive()) continue;
+            int hx = h.getX() + 30, hy = h.getY() + 30;
+            if (age >= 25 && t < 0) {          // ring closes around the hero
+                drawScaled(g, fx, 2, hx, hy, Math.max(0.8, 1.4 - (age - 25) * 0.1));
+            } else if (t >= 0 && t < 5) {      // ring glows
+                drawScaled(g, fx, 3, hx, hy, 0.9);
+            } else if (t >= 5 && t < 11) {     // heal burst, its star sits left of center
+                drawScaled(g, fx, 4, hx + 20, hy - 10, 0.8);
+            } else if (t >= 11) {              // broken links
+                drawScaled(g, fx, 5, hx, hy + (t - 11) * 3, 0.8);
+            }
+        }
+    }
+
+    // a point on a curved line, at goes 0 to 1
+    private static int curve(int from, int top, int to, double at) {
+        double left = 1 - at;
+        return (int) (left * left * from + 2 * left * at * top + at * at * to);
+    }
+
+    // a curved line of chain links, reach goes 0 to 1 as it shoots out
+    private static void drawChain(Graphics2D g, int x1, int y1, int topX, int topY,
+                                  int x2, int y2, double reach, boolean healing) {
+        int links = 22;
+        for (int i = 1; i <= links * reach; i++) {
+            double at = i / (double) links;
+            int x = curve(x1, topX, x2, at);
+            int y = curve(y1, topY, y2, at);
+            g.setColor(Color.BLACK);
+            g.fillRect(x - 3, y - 3, 7, 7);
+            g.setColor(healing ? new Color(150, 255, 160) : new Color(230, 25, 55));
+            if (i % 2 == 0) g.drawRect(x - 2, y - 2, 4, 4); // link facing us
+            else g.fillRect(x - 2, y - 1, 5, 2);            // link on its side
+        }
+    }
+
+    // close-up of her ringed eyes, age goes 0 to 14
+    private static void drawEyes(Graphics g, int age) {
+        g.setColor(new Color(10, 0, 5));
+        g.fillRect(-10, 150, 720, 130);
+        g.setColor(new Color(220, 20, 50));
+        g.fillRect(-10, 150, 720, 4);
+        g.fillRect(-10, 276, 720, 4);
+
+        int open = Math.min(30, age * 6); // the eyelids open
+        for (int ex : new int[]{230, 470}) {
+            Graphics eye = g.create();
+            eye.clipRect(ex - 70, 215 - open, 140, open * 2);
+            eye.setColor(new Color(235, 215, 200));
+            eye.fillOval(ex - 65, 185, 130, 60);
+            Color[] rings = {new Color(120, 40, 10), new Color(255, 185, 30)};
+            for (int r = 30, i = 0; r > 4; r -= 5, i++) {
+                eye.setColor(rings[i % 2]);
+                eye.fillOval(ex - r, 215 - r, r * 2, r * 2);
+            }
+            eye.setColor(Color.BLACK);
+            eye.fillOval(ex - 4, 211, 8, 8);
+            eye.dispose();
+        }
+    }
+
+    // Itachi: red glint, crows fly over, black flames swallow every enemy
+    private static void drawAmaterasu(Graphics g, Effect fx, int x, int y,
+                                      List<? extends Unit> enemies, int age) {
+        int t = age - HIT; // below 0 = before the hit
+        Color red = new Color(230, 25, 45);
+
+        // the battlefield dims red, then slowly clears after the hit
+        int dim = t < 10 ? Math.min(150, age * 15) : Math.max(0, 150 - (t - 10) * 25);
+        g.setColor(new Color(100, 0, 12, dim));
+        g.fillRect(-10, 0, 720, 450);
+
+        if (age < 16) drawCrows(g, fx, age);
+
+        if (age >= 10 && age < 24) { // the eye activates
+            drawActivation(g, age - 10);
+            drawFlameEye(g, fx, age - 10);
+        }
+
+        if (age < 24) return;
+
+        for (int i = 0; i < enemies.size(); i++) {
+            Unit e = enemies.get(i);
+            int ex = e.getX() + 30;
+            int floor = e.getY() + 68;
+
+            // which flame picture, and how big
+            int frame = (age / 2 + i) % 4;
+            double scale = Math.min(3, 1 + (age - 24) * 0.25);    // catching fire
+            if (t >= 0) scale = 5 - Math.min(t, 4) * 0.25;        // flare on the hit
+            if (t >= 10) { frame = t < 13 ? 4 : 5; scale = 4; }   // burning out
+
+            // red glow burning on the floor
+            int glow = (int) (scale * 20) + age % 3 * 3;
+            g.setColor(new Color(200, 0, 30, t < 10 ? 90 : 45));
+            g.fillOval(ex - glow, floor - glow / 4, glow * 2, glow / 2);
+            g.setColor(new Color(10, 0, 5, 170));
+            g.fillOval(ex - glow * 2 / 3, floor - glow / 6, glow * 4 / 3, glow / 3);
+
+            // one big flame, then a small one on each side
+            drawBlackFlame(g, fx, frame, ex, floor, scale);
+            int side = frame < 4 ? (frame + 2) % 4 : 5;
+            drawBlackFlame(g, fx, side, ex - (int) (scale * 10), floor + 4, scale * 0.55);
+            drawBlackFlame(g, fx, side, ex + (int) (scale * 10), floor + 4, scale * 0.45);
+
+            for (int k = 0; k < 9; k++) { // black smoke rolling up
+                int rise = (age * 4 + k * 19) % 110;
+                int size = 6 + rise / 12;
+                g.setColor(new Color(15, 0, 10, Math.max(0, 180 - rise * 3 / 2)));
+                g.fillRect(ex - 30 + (k * 23 + i * 11) % 60, floor - 40 - rise, size, size);
+            }
+
+            for (int k = 0; k < 22; k++) { // embers that sway as they rise
+                int rise = (age * (5 + k % 3) + k * 23) % 120;
+                int px = ex - 40 + (k * 29 + i * 7) % 80
+                        + (int) (Math.sin((age + k) * 0.6) * 6);
+                int size = Math.max(2, 7 - rise / 22);
+                g.setColor(k % 4 == 0 ? new Color(255, 140, 60)
+                        : k % 4 == 1 ? Color.BLACK : red);
+                g.fillRect(px, floor - rise, size, size);
+            }
+
+            if (t >= 0 && t < 12) { // fire sparks burst out on the hit
+                for (int k = 0; k < 18; k++) {
+                    double a = k * Math.PI / 9;
+                    int far = 18 + t * (8 + k % 3 * 3);
+                    int px = ex + (int) (Math.cos(a) * far);
+                    int py = floor - 40 + (int) (Math.sin(a) * far) + t * t / 2;
+                    int size = Math.max(2, 9 - t / 2);
+                    g.setColor(k % 3 == 0 ? new Color(255, 170, 80)
+                            : k % 3 == 1 ? red : Color.BLACK);
+                    g.fillRect(px, py, size, size);
+                }
+            }
+        }
+
+        if (t >= 0 && t < 6) { // red flash
+            g.setColor(new Color(230, 25, 45, 150 - t * 25));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    // one black flame standing on (x, floor)
+    private static void drawBlackFlame(Graphics g, Effect fx, int frame, int x, int floor,
+                                       double scale) {
+        int w = (int) (24 * scale), h = (int) (32 * scale);
+        g.drawImage(fx.sheet, x - w / 2, floor - h, x + w / 2, floor,
+                frame * 24, 0, frame * 24 + 24, 32, null);
+    }
+
+    // your own eye picture, null if the file isn't there
+    private static final Image EYE = SpriteLoader.load("assets/effects/itachiEye.png");
+
+    // a red eye with a black flame burning as its pupil, age goes 0 to 13
+    private static void drawFlameEye(Graphics g, Effect fx, int age) {
+        int open = Math.min(48, age * 10); // the eyelids open
+        Graphics eye = g.create();
+        eye.clipRect(230, 215 - open, 240, open * 2);
+        if (EYE != null) { // fit your picture in a 340x140 box, same shape as the file
+            double fit = Math.min(340.0 / EYE.getWidth(null), 140.0 / EYE.getHeight(null));
+            int w = (int) (EYE.getWidth(null) * fit), h = (int) (EYE.getHeight(null) * fit);
+            eye.dispose();
+            Graphics pic = g.create();
+            pic.clipRect(-10, 215 - open * h / 96, 720, open * h / 48); // eyelids open
+            pic.drawImage(EYE, 350 - w / 2, 215 - h / 2, w, h, null);
+            pic.dispose();
+        } else {
+            eye.setColor(new Color(225, 205, 200));
+            eye.fillOval(235, 172, 230, 86);
+            eye.setColor(new Color(90, 0, 15));
+            eye.fillOval(302, 167, 96, 96);
+            eye.setColor(new Color(230, 25, 45));
+            eye.fillOval(309, 174, 82, 82);
+            int frame = age / 2 % 4; // the flame flickers
+            eye.drawImage(fx.sheet, 326, 180, 374, 244, frame * 24, 0, frame * 24 + 24, 32, null);
+            eye.dispose();
+        }
+
+        for (int i = 0; i < 30 && age >= 4; i++) { // embers leaking from the eye
+            int out = (age * 14 + i * 37) % 200;
+            int way = i % 2 == 0 ? 1 : -1;
+            g.setColor(i % 3 == 0 ? new Color(255, 120, 30) : new Color(230, 25, 45));
+            g.fillRect(350 + way * (60 + out), 233 - out / 4 - i % 5 * 9, 6, 6);
+        }
+    }
+
+    // a big flock sweeps over the whole screen, with loose feathers
+    private static void drawCrows(Graphics g, Effect fx, int age) {
+        for (int i = 0; i < 28; i++) {
+            int cx = age * (60 + i % 4 * 10) - (i * 53) % 330;
+            int cy = 30 + (i * 67) % 360 - age * 3;
+            int size = 3 + i % 3 * 2; // near crows are bigger
+            int wing = (age / 2 + i) % 2 * 16;
+            g.drawImage(fx.sheet, cx, cy, cx + 16 * size, cy + 12 * size,
+                    wing, 32, wing + 16, 44, null);
+            g.setColor(Color.BLACK); // feather left behind
+            g.fillRect(cx - 40, cy + 30 + age % 4 * 3, 10, 4);
+        }
+    }
+
+    // rings burst out of the eye while broken arcs spin around it, t goes 0 to 13
+    private static void drawActivation(Graphics g, int t) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setStroke(new java.awt.BasicStroke(5));
+        for (int i = 0; i < 3; i++) { // expanding rings
+            int r = 40 + ((t * 18 + i * 80) % 240);
+            g2.setColor(new Color(255, 40, 50, Math.max(0, 255 - r)));
+            g2.drawOval(350 - r, 215 - r, r * 2, r * 2);
+        }
+        for (int ring = 0; ring < 2; ring++) { // spinning, slowing down as it locks in
+            int r = 105 + ring * 30;
+            int turn = (int) (Math.sqrt(t) * 110) * (ring == 0 ? 1 : -1);
+            g2.setStroke(new java.awt.BasicStroke(8 - ring * 4));
+            g2.setColor(ring == 0 ? new Color(230, 25, 45) : new Color(15, 0, 8));
+            for (int k = 0; k < 4; k++) {
+                g2.drawArc(350 - r, 215 - r, r * 2, r * 2, turn + k * 90, 55);
+            }
+        }
+        g2.dispose();
+    }
+
     // extra screen shake: a rumble while Broly charges, a hard quake on impact
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
@@ -1383,6 +1719,14 @@ public class SpecialEffects {
         }
         if (caster.getName().equals("Queen")) { // rumble while building, slam on the hit
             int power = age >= 14 && age < HIT ? 2 : age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Makima")) { // jolt when the chains pulse
+            int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Itachi")) { // slam when the flames flare
+            int power = age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
             return age % 2 == 0 ? power : -power;
         }
         if (!caster.getName().equals("Broly")) return 0;

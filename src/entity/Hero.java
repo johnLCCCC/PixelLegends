@@ -114,6 +114,8 @@ public class Hero extends Unit {
             case "Vegeta":  return "Final Flash";
             case "Ichigo":  return "Getsuga Tensho";
             case "Jotaro":  return "Ora Ora Rush";
+            case "Itachi":  return "Amaterasu";
+            case "Makima":  return "Contract of Control";
             default:       return super.getSpecialName();
         }
     }
