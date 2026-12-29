@@ -700,15 +700,57 @@ public class BattlePanel extends JPanel {
         if (waveBannerTimer <= 0) return;
         boolean boss = battle.getWave() % 10 == 0;
 
-        g.setColor(boss ? new Color(120, 20, 30, 210) : new Color(30, 20, 60, 190));
-        g.fillRect(0, 145, getWidth(), 68);
+        int t = waveBannerTimer;   // counts 40 down to 0
+        int age = 40 - t;
+        int w = getWidth();
+        int mid = w / 2;
 
-        drawCentered(g, boss ? "BOSS WAVE!" : "WAVE " + battle.getWave(),
-                183, 30, new Color(255, 210, 80));
+        // 0 to 1, fast at first then slowing down
+        float in = Math.min(1f, age / 8f);
+        float ease = 1 - (1 - in) * (1 - in) * (1 - in);
+        float alpha = Math.min(ease, t / 8f); // fades out at the end
 
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+
+        Color accent = boss ? new Color(255, 75, 65) : new Color(255, 205, 80);
+        Color dark = boss ? new Color(70, 5, 15, 235) : new Color(15, 10, 35, 225);
+        Color clear = new Color(dark.getRed(), dark.getGreen(), dark.getBlue(), 0);
+        float[] stops = {0f, 0.25f, 0.75f, 1f};
+
+        // soft band that fades out at both sides
+        g2.setPaint(new LinearGradientPaint(0, 0, w, 0, stops,
+                new Color[]{clear, dark, dark, clear}));
+        g2.fillRect(0, 142, w, 82);
+
+        // thin lines that grow from the middle
+        Color faded = new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 0);
+        g2.setPaint(new LinearGradientPaint(0, 0, w, 0, stops,
+                new Color[]{faded, accent, accent, faded}));
+        int half = (int) (mid * ease);
+        g2.fillRect(mid - half, 142, half * 2, 2);
+        g2.fillRect(mid - half, 222, half * 2, 2);
+
+        // title starts big and settles
+        String title = boss ? "BOSS WAVE" : "WAVE " + battle.getWave();
+        int size = 36 + (int) ((1 - ease) * 24);
+        for (int dx = -2; dx <= 2; dx += 2) {      // dark outline
+            for (int dy = -2; dy <= 2; dy += 2) {
+                g2.translate(dx, dy);
+                drawCentered(g2, title, 187, size, Color.BLACK);
+                g2.translate(-dx, -dy);
+            }
+        }
+        drawCentered(g2, title, 187, size, accent);
+
+        String sub = boss ? "WAVE " + battle.getWave() : "";
         if (battle.getWaveBonus() > 0) {
-            drawCentered(g, "+" + battle.getWaveBonus() + " GEMS", 205, 14, Color.CYAN);
-        }        
+            sub += (sub.isEmpty() ? "" : "   |   ") + "+" + battle.getWaveBonus() + " GEMS";
+        }
+        drawCentered(g2, sub, 211, 14, Color.WHITE);
+        g2.dispose();
     }
 
     // no team changes during a raid
