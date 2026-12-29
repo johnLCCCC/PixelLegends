@@ -291,7 +291,73 @@ public class BattlePanel extends JPanel {
         drawTeamCards(g);
     }
 
+    // short cut-in that replaces the banner, t counts 30 down to 0
+    private void drawCutIn(Graphics g, Unit u, Color color) {
+        int age = 30 - u.getSkillTimer();
+        int w = getWidth();
+        g.setColor(new Color(10, 5, 20));
+        g.fillRect(0, 95, w, 260);
+
+        for (int i = 0; i < 22; i++) { // speed lines
+            int ly = 100 + (i * 47) % 248;
+            int lx = w - (age * 55 + i * 131) % 900;
+            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 60 + i % 4 * 45));
+            g.fillRect(lx, ly, 80 + i % 5 * 30, 2 + i % 3);
+        }
+
+        Image img = sprite(u);
+        if (img != null) { // close-up slides in, then slowly grows
+            int iw = img.getWidth(null);
+            int side = Math.min(iw, img.getHeight(null) * 6 / 10);
+            int sx = (iw - side) / 2 + side / 6; // faces are right of center
+            if (u.getName().equals("Goku")) sx = iw - side; // keeps his hands in
+            int size = 260 + age;
+            int x = 30 - Math.max(0, 5 - age) * 70;
+            g.drawImage(img, x, 355 - size, x + size, 355, sx, 0, sx + side, side, null);
+        }
+
+        g.setColor(color); // colored edges
+        g.fillRect(0, 89, w, 6);
+        g.fillRect(0, 355, w, 6);
+
+        if (age >= 7) { // the move name slams in
+            int size = 40;
+            String move = u.getSkillName().toUpperCase();
+            g.setFont(new Font("Arial", Font.BOLD, size));
+            int x = 495 - g.getFontMetrics().stringWidth(move) / 2
+                    + Math.max(0, 10 - age) * 90; // flies in from the right
+            g.setColor(color);
+            g.drawString(move, x + 4, 254);
+            g.setColor(Color.WHITE);
+            g.drawString(move, x, 250);
+            g.setFont(new Font("Arial", Font.BOLD, 22));
+            g.drawString(u.getName().toUpperCase(), 420, 190);
+        }
+
+        if (age == 10 || u.getSkillTimer() <= 2) { // flash on the slam and the way out
+            g.setColor(new Color(255, 255, 255, 140));
+            g.fillRect(0, 0, w, getHeight());
+        }
+    }
+
     private void drawSpecialBanner(Graphics g, Unit u) {
+        if (u.getName().equals("Goku")) {
+            drawCutIn(g, u, new Color(40, 210, 255));
+            return;
+        }
+        if (u.getName().equals("Naruto")) {
+            drawCutIn(g, u, new Color(60, 170, 255));
+            return;
+        }
+        if (u.getName().equals("Sukuna")) {
+            drawCutIn(g, u, new Color(230, 20, 40));
+            return;
+        }
+        if (u.getName().equals("Gojo")) {
+            drawCutIn(g, u, new Color(200, 60, 255));
+            return;
+        }
+
         int t = u.getSkillTimer(); // counts 30 down to 0
         int w = getWidth();
         int x = 0;

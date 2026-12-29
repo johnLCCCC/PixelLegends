@@ -36,6 +36,7 @@ saves/          save.properties (created automatically)
 - Gear: two slots, levels, tier rerolls, salvage
 - Raids: one boss, three difficulties, second phase on Hard and Nightmare
 - Animated specials for Gojo, Naruto, Sukuna, Goku, Jinwoo and Orihime
+- Special intros: cut-ins for Mythic heroes, cutscenes for Orihime and Jinwoo
 
 ## Add content
 - **Hero:** add a line in `HeroPool` with a unique name, then add `assets/heroes/<name>.png`.

@@ -26,7 +26,7 @@ Java Swing idle auto-battler (VS Code, no libraries). Window is fixed at 700x450
 | Wave clear | 30 + wave x 3 gems |
 | Hero upgrade | level x 10 gems, max 50 |
 | Summon | 100 per pull, start with 1000 gems |
-| Summon rates (%) | Divine 0.01, Secret 0.49, Mythic 1.5, Legendary 5, Epic 28, Rare 65 |
+| Summon rates (%) | Divine 0.01, Secret 0.49, Mythic 0.5, Legendary 4, Epic 30, Rare 65 (from `SummonSystem.rate()`) |
 | Duplicate refund | Rare 5, Epic 10, Legendary 25, Mythic 100, Secret 500, Divine 1000 |
 
 ## Gear
@@ -51,29 +51,34 @@ Level and tier rules are in `GearItem.java` and `Tier.java`.
 
 Hard and Nightmare gems include the +25%. Phase 2 refills HP and adds 20% attack. Warlord damage is 500% (`Warlord.damagePercent()`).
 
-## Specials (`ui/SpecialEffects.java`, sprites in `assets/effects/`)
-| Hero | Name | Effect |
-|---|---|---|
-| Gojo | Hollow Purple | Blue and Red merge, beam, voids |
-| Naruto | Rasenshuriken | thrown orb, wind blades and dome |
-| Sukuna | World Slash | crescent, then a cut across the screen |
-| Goku | Kamehameha | lightning, stretched beam, shockwaves |
-| Jinwoo | Arise | red knight plus purple shadow copies, cross slash, spikes |
-| Orihime | Soten Kisshun | fairies, golden dome over the team, heal |
+## Specials
+| Hero | Rarity | Name | Intro | Effect |
+|---|---|---|---|---|
+| Jinwoo | Divine | Arise | banner, then cutscene | knight stays beside him, three sword waves, cleave, pixel explosion |
+| Orihime | Secret | Soten Kisshun | banner, then calm cutscene | fairies, glass dome drawn in code, heal |
+| Gojo | Mythic | Hollow Purple | cut-in (purple) | Blue and Red merge, beam, voids |
+| Sukuna | Mythic | World Slash | cut-in (red) | crescent, then a cut across the screen |
+| Naruto | Mythic | Rasenshuriken | cut-in (blue) | thrown orb, wind blades and dome |
+| Goku | Mythic | Kamehameha | cut-in (cyan) | lightning, beam, shockwaves |
 
+- Effects are in `ui/SpecialEffects.java`, sprites in `assets/effects/`. Cut-ins are `drawCutIn` in `ui/BattlePanel.java` and replace the banner.
 - Normal effects last 48 ticks and land at 32. Jinwoo and Orihime last 80 and land at 64.
+- Jinwoo and Orihime cutscenes are `drawAriseScene` and `drawSotenScene`.
+- Keep `jinwoo.png` and `orihime.png`: the effect is only registered if its file loads.
+- Jinwoo uses one knight sprite on purpose. Extra generated sprites did not match.
 - Names are in `Hero.getSpecialName()`. Targets are in `BattleManager.getEffectTargets()`.
-- `gojo`, `naruto`, `sukuna`, `goku` use frame positions written in the code, so a new sheet needs new positions. `jinwoo.png` and `orihime.png` are single pictures.
+- `gojo`, `naruto`, `sukuna`, `goku` use frame positions written in the code, so a new sheet needs new positions.
+- Style: pixel look (blocky shapes, solid colors). Intro strength goes Mythic < Secret < Divine.
 
 ## Status
-**Confirmed working:** gems, Warlord phase 2, Gojo/Naruto/Goku upgrades.
+**Confirmed working:** gems, Warlord phase 2, Gojo/Naruto/Goku upgrades, Gojo cut-in.
 
-**To test:** latest Jinwoo and Orihime specials.
+**To test:** latest Jinwoo and Orihime effects and cutscenes, Sukuna, Naruto and Goku cut-ins, thicker Goku beam. Check each was pasted or replaced in the project.
 
 **Known issues:**
-- `HeroPool.create()` has no `SECRET` case, so Orihime gets Rare base HP and ATK.
+- `HeroPool.create()` has no `SECRET` case, so Orihime gets Rare base HP and ATK. Agreed fix (check if added): `case SECRET: boost = 2.00; break;` (Rare 1.0, Mythic 1.75, Divine 2.20).
 - `Denji.png` and `KAIDO.png` exist but those heroes are not in `HeroPool`.
 
-**Next:** balance raid PWR and boss damage, more hero specials.
+**Next:** Orihime base stats, then balance raid PWR and boss damage.
 
 **Later:** story mode, second raid boss, pets and shop, original characters before sharing, bigger window.

@@ -75,6 +75,7 @@ public class HeroPool {
             case EPIC:      boost = 1.2;  break;
             case LEGENDARY: boost = 1.45; break;
             case MYTHIC:    boost = 1.75; break;
+            case SECRET:    boost = 2.00; break; 
             case DIVINE:    boost = 2.20; break;
             default:        boost = 1.0;
         }

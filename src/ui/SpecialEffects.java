@@ -156,55 +156,214 @@ public class SpecialEffects {
 
     private static Image shadow; // purple copy of the knight, made once
 
-    // Jinwoo: shadow pools, army rises, charges, cross slash, eruption (hit at 64)
+    // Jinwoo: the knight rises, powers up, throws three sword waves, then the cleave (hit at 64)
     private static void drawArise(Graphics g, Effect fx, int x, int y, Unit target, int age) {
         if (shadow == null) shadow = toShadow(fx.sheet);
         int tx = target.getX() + 30;
         int ty = target.getY() + 60 - target.getSpriteHeight() / 2;
-        // where each shadow soldier stands: x, y of the feet
-        int[][] spots = {{70, 300}, {170, 250}, {120, 400}, {330, 400}};
+        int homeX = x - 20, homeY = y + 85; // the knight never leaves this spot
+        Color purple = new Color(150, 60, 255);
 
-        if (age >= 12 && age < 64) {
-            g.setColor(new Color(0, 0, 0, 140));
+        if (age >= 16 && age < 34) {
+            drawAriseScene(g, fx, age - 16);
+            return;
+        }
+
+        if (age >= 8 && age < 64) {
+            g.setColor(new Color(0, 0, 0, age < 56 ? 140 : 190)); // darker before the cleave
             g.fillRect(-10, 0, 720, 450);
         }
 
-        if (age < 40) {
-            int grow = Math.min(60, age * 5);
-            for (int[] s : spots) drawPool(g, s[0], s[1], grow);
-            drawPool(g, x - 40, y + 85, grow * 2);
-            for (int i = 0; i < spots.length; i++) { // soldiers rise one after another
-                drawRising(g, shadow, spots[i][0], spots[i][1], 1.3, age - 18 - i * 3);
+        drawPool(g, homeX, homeY, Math.min(170, age * 10));
+
+        if (age >= 34 && age < 64) { // a giant shadow of the knight looms behind
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
+            drawRising(g2, shadow, homeX + 20, homeY + 25, 4, age - 30);
+            g2.dispose();
+        }
+
+        if (age >= 34 && age < 40) { // power up: rings close in on the knight
+            g.setColor(new Color(190, 120, 255));
+            for (int ring = 0; ring < 3; ring++) {
+                int r = 110 - (age * 7 + ring * 35) % 100;
+                g.drawOval(homeX - r, homeY - 90 - r, r * 2, r * 2);
             }
-            drawRising(g, fx.sheet, x - 40, y + 85, 2.4, age - 10); // the commander
-            if (age >= 26) {
-                g.setFont(new Font("Arial", Font.BOLD, 60));
-                g.setColor(new Color(150, 60, 255));
-                g.drawString("ARISE", 254, 104);
-                g.setColor(Color.WHITE);
-                g.drawString("ARISE", 250, 100);
-            }
-        } else if (age < 56) {
-            double done = (age - 40) / 16.0;
-            for (int[] s : spots) {
-                drawDash(g, shadow, s[0], s[1], tx - 40, ty + 50, done, 1.3);
-            }
-            drawDash(g, fx.sheet, x - 40, y + 85, tx - 50, ty + 80, done, 2.4);
-        } else if (age < 64) {
-            drawFeet(g, fx.sheet, tx - 50, ty + 80, 2.4);
-            Color purple = new Color(150, 60, 255);
-            drawCut(g, tx, ty, 200, -0.6, 4 + (age - 56) * 3, purple);
-            if (age >= 59) drawCut(g, tx, ty, 200, 0.6, 4 + (age - 59) * 4, purple);
+            drawCharge(g, fx, homeX + 60, homeY - 50, age);
+        }
+
+        if (age < 18) {
+            drawRising(g, fx.sheet, homeX, homeY, 2.4, age - 8);
         } else {
-            int t = age - 64;
-            for (int i = -4; i <= 4; i++) { // shadow spikes shoot up
-                int tall = Math.max(0, (260 - Math.abs(i) * 45) * Math.min(t + 2, 6) / 6 - t * 6);
-                int bx = tx + i * 30, base = ty + 60;
-                g.setColor(i % 2 == 0 ? new Color(120, 40, 220) : new Color(40, 10, 80));
-                g.fillPolygon(new int[]{bx - 19, bx + i * 12, bx + 19},
-                        new int[]{base, base - tall, base}, 3);
+            drawFeet(g, fx.sheet, homeX, homeY, 2.4);
+        }
+        drawEmbers(g, homeX, homeY, 70, age);
+
+        // the eye flares before the waves and before the cleave
+        if ((age >= 36 && age < 42) || (age >= 56 && age < 64)) {
+            int eyeX = homeX + 14, eyeY = homeY - 168;
+            drawCut(g, eyeX, eyeY, 30, 0, 4, purple);
+            drawCut(g, eyeX, eyeY, 14, Math.PI / 2, 3, purple);
+        }
+
+        // three sword waves, one every 5 ticks, each takes 6 ticks to arrive
+        for (int i = 0; i < 3; i++) {
+            int t = age - 40 - i * 5;
+            int startX = homeX + 70, startY = homeY - 70;
+            if (t >= 0 && t < 6) {
+                drawWave(g, startX + (tx - startX) * t / 6, startY + (ty - startY) * t / 6,
+                        Math.atan2(ty - startY, tx - startX), 34 + i * 8);
+            } else if (t >= 6 && t < 11) {
+                drawCut(g, tx, ty, 90, i == 0 ? -0.7 : i == 1 ? 0.7 : 0, 24 - t * 2, purple);
+                drawSparks(g, tx, ty, t * 14 - 70, purple);
             }
-            drawImpact(g, fx, Collections.singletonList(target), t);
+        }
+
+        if (age >= 60 && age < 64) { // warning line before the cleave
+            g.setColor(Color.WHITE);
+            g.fillRect(tx - 1, 0, 3, ty + 60);
+        }
+        if (age < 64) return;
+
+        int t = age - 64;
+        // draw the blast on a tiny picture, then stretch it so it turns into pixels
+        BufferedImage small = new BufferedImage(140, 90, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = small.createGraphics();
+        p.scale(0.2, 0.2); // 1 pixel here = 5 pixels on screen
+        if (t < 7) drawCut(p, tx, ty - 30, 260, Math.PI / 2, 34 - t * 3, purple);
+        drawExplosion(p, tx, ty + 60, t);
+        p.dispose();
+        g.drawImage(small, 0, 0, 700, 450, null);
+
+        drawImpact(g, fx, Collections.singletonList(target), t);
+    }
+
+    // pixel blast where the cleave lands, t goes 0 to 15
+    private static void drawExplosion(Graphics g, int x, int y, int t) {
+        Color dark = new Color(60, 10, 130), mid = new Color(150, 60, 255);
+        Color light = new Color(215, 170, 255);
+        int r = 65 + Math.min(t, 8) * 18;
+
+        if (t < 9) { // jagged fireball, biggest color first
+            drawBurst(g, x, y, r + 35, dark, t);
+            drawBurst(g, x, y, r, mid, t + 1);
+            drawBurst(g, x, y, r * 2 / 3, light, t);
+            drawBurst(g, x, y, r / 3, Color.WHITE, t + 1);
+        }
+
+        for (int i = 0; i < 28; i++) { // chunks flying out, falling and shrinking
+            double a = i * Math.PI * 2 / 28;
+            int far = 40 + t * (12 + i % 4 * 5);
+            int size = 30 - t - i % 3 * 5;
+            if (size <= 0) continue;
+            g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? mid : dark);
+            g.fillRect(x + (int) (Math.cos(a) * far) - size / 2,
+                    y + (int) (Math.sin(a) * far * 0.8) + t * t / 2 - size / 2, size, size);
+        }
+
+        g.setColor(t < 6 ? light : mid); // flat shockwave of blocks on the floor
+        for (int i = 0; i < 40; i++) {
+            double a = i * Math.PI / 20;
+            int wide = 40 + t * 23;
+            if (t < 12) {
+                g.fillRect(x + (int) (Math.cos(a) * wide) - 5,
+                        y + (int) (Math.sin(a) * wide / 4) - 5, 10, 10);
+            }
+        }
+    }
+
+    // a spiky star shape, turn changes where the spikes point
+    private static void drawBurst(Graphics g, int x, int y, int r, Color color, int turn) {
+        int[] px = new int[24], py = new int[24];
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12 + turn * 0.13;
+            int far = i % 2 == 0 ? r : r * 3 / 5;
+            px[i] = x + (int) (Math.cos(a) * far);
+            py[i] = y + (int) (Math.sin(a) * far * 0.8);
+        }
+        g.setColor(color);
+        g.fillPolygon(px, py, 24);
+    }
+
+    // close-up of the knight with black bars, t goes 0 to 17
+    private static void drawAriseScene(Graphics g, Effect fx, int t) {
+        g.setColor(new Color(8, 0, 18));
+        g.fillRect(-10, 0, 720, 450);
+
+        for (int i = 0; i < 28; i++) { // speed lines
+            int ly = 60 + (i * 47) % 330;
+            int lx = 700 - (t * 60 + i * 131) % 900;
+            g.setColor(new Color(150, 60, 255, 60 + i % 4 * 40));
+            g.fillRect(lx, ly, 90 + i % 5 * 30, 2 + i % 3);
+        }
+
+        int push = t * 2; // the camera slowly moves closer
+        int left = 20 - push, top = 70 - push;
+        int w = 62 * 7 + push * 2, h = 44 * 7 + push * 2;
+        g.drawImage(fx.sheet, left, top, left + w, top + h, 0, 0, 62, 44, null);
+
+        if (t >= 4) { // the eye lights up
+            int eyeX = left + 47 * w / 62, eyeY = top + 15 * h / 44;
+            int glow = Math.min(120, (t - 4) * 30);
+            drawCut(g, eyeX, eyeY, glow, 0, 8, new Color(150, 60, 255));
+            drawCut(g, eyeX, eyeY, glow / 3, Math.PI / 2, 6, new Color(150, 60, 255));
+        }
+
+        if (t >= 7) { // the word slams in, then shakes
+            int size = Math.max(88, 190 - (t - 7) * 34);
+            int shake = t >= 10 && t < 14 ? (t % 2 == 0 ? 6 : -6) : 0;
+            g.setFont(new Font("Arial", Font.BOLD, size));
+            int tx = 525 - g.getFontMetrics().stringWidth("ARISE") / 2 + shake;
+            g.setColor(new Color(150, 60, 255));
+            g.drawString("ARISE", tx + 6, 336);
+            g.setColor(Color.WHITE);
+            g.drawString("ARISE", tx, 330);
+        }
+
+        int bar = Math.min(60, (t + 1) * 20); // black bars slide in
+        g.setColor(Color.BLACK);
+        g.fillRect(-10, 0, 720, bar);
+        g.fillRect(-10, 450 - bar, 720, bar);
+
+        if (t == 10 || t >= 16) { // flash on the slam and on the way out
+            g.setColor(new Color(220, 190, 255, 150));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    // a crescent of sword energy flying toward the enemy
+    private static void drawWave(Graphics g, int x, int y, double angle, int size) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.translate(x, y);
+        g2.rotate(angle);
+        for (int back = 2; back >= 0; back--) { // back > 0 is the faded trail
+            g2.setStroke(new java.awt.BasicStroke(14 - back * 4));
+            g2.setColor(new Color(150, 60, 255, 255 - back * 90));
+            g2.drawArc(-size - back * 18, -size, size * 2, size * 2, -70, 140);
+        }
+        g2.setStroke(new java.awt.BasicStroke(4));
+        g2.setColor(Color.WHITE);
+        g2.drawArc(-size + 3, -size, size * 2, size * 2, -60, 120);
+        g2.dispose();
+    }
+
+    // purple particles floating up from the ground
+    private static void drawEmbers(Graphics g, int x, int y, int spread, int age) {
+        for (int i = 0; i < 24; i++) {
+            int rise = (age * 5 + i * 37) % 130;
+            int px = x - spread + (i * 29) % (spread * 2);
+            int size = Math.max(2, 7 - rise / 22);
+            g.setColor(i % 4 == 0 ? new Color(230, 200, 255) : new Color(150, 60, 255));
+            g.fillRect(px, y - rise, size, size);
+        }
+    }
+
+    // particles bursting out of a slash
+    private static void drawSparks(Graphics g, int x, int y, int far, Color color) {
+        for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI / 5 + 0.3;
+            g.setColor(i % 2 == 0 ? Color.WHITE : color);
+            g.fillRect(x + (int) (Math.cos(a) * far), y + (int) (Math.sin(a) * far), 5, 5);
         }
     }
 
@@ -229,19 +388,6 @@ public class SpecialEffects {
         clip.clipRect(-10, 0, 720, y);
         drawFeet(clip, img, x, y + hidden, scale);
         clip.dispose();
-    }
-
-    // slides toward the enemy with two faded copies behind
-    private static void drawDash(Graphics g, Image img, int x, int y, int toX, int toY,
-                                 double done, double scale) {
-        for (int back = 2; back >= 0; back--) {
-            double at = Math.max(0, done - back * 0.12);
-            at = at * at; // starts slow, ends fast
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - back * 0.35f));
-            drawFeet(g2, img, x + (int) ((toX - x) * at), y + (int) ((toY - y) * at), scale);
-            g2.dispose();
-        }
     }
 
     // turns the red knight into a dark purple shadow
@@ -274,13 +420,30 @@ public class SpecialEffects {
         cy /= team.size();
         Color gold = new Color(255, 200, 70);
 
+        if (age >= 6 && age < 24) {
+            drawSotenScene(g, age - 6);
+            return;
+        }
+
         if (age >= 32 && age < 72) { // the dome grows, stays, then fades
             double grow = Math.min(1, (age - 31) / 8.0);
-            float alpha = age < 64 ? 0.55f : 0.55f * (72 - age) / 8;
-            int w = (int) (320 * grow), h = (int) (230 * grow);
+            float alpha = age < 64 ? 1f : (72 - age) / 8f;
+            int w = (int) (270 * grow), h = (int) (240 * grow);
+            int left = cx - w / 2, base = cy + 100;
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            g2.drawImage(fx.sheet, cx - w / 2, cy + 115 - h, w, h, null);
+            g2.setColor(new Color(255, 190, 60, 45)); // thin glass, heroes stay visible
+            g2.fillArc(left, base - h, w, h * 2, 0, 180);
+            g2.fillOval(left, base - 18, w, 36);      // glowing floor
+            g2.setStroke(new java.awt.BasicStroke(7));
+            g2.setColor(new Color(255, 180, 40, 90));  // soft glow
+            g2.drawArc(left, base - h, w, h * 2, 0, 180);
+            g2.setStroke(new java.awt.BasicStroke(3));
+            g2.setColor(new Color(255, 225, 120));     // bright edge
+            g2.drawArc(left, base - h, w, h * 2, 0, 180);
+            g2.drawOval(left, base - 18, w, 36);
+            g2.setColor(new Color(255, 255, 255, 170)); // shine
+            g2.drawArc(left + 14, base - h + 14, w - 28, h * 2 - 28, 105, 40);
             g2.dispose();
         }
 
@@ -330,6 +493,58 @@ public class SpecialEffects {
         }
         if (t < 6) {
             g.setColor(new Color(255, 230, 150, 170 - t * 28));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    private static final Image ORIHIME = SpriteLoader.load("assets/heroes/Orihime.png");
+
+    // calm close-up with gold bars and the two fairies, t goes 0 to 17
+    private static void drawSotenScene(Graphics g, int t) {
+        g.setColor(new Color(45, 25, 30));
+        g.fillRect(-10, 0, 720, 450);
+
+        for (int i = 0; i < 30; i++) { // light drifting upward
+            int px = (i * 97) % 700;
+            int py = 400 - (t * 7 + i * 53) % 350;
+            int size = 3 + i % 3 * 2;
+            g.setColor(new Color(255, 215, 110, 80 + i % 4 * 40));
+            g.fillRect(px, py, size, size);
+        }
+
+        if (ORIHIME != null) { // the camera slowly moves closer
+            int left = 30 - t, top = 80 - t;
+            g.drawImage(ORIHIME, left, top, left + 384 + t * 2, top + 240 + t,
+                    0, 0, 48, 30, null);
+        }
+
+        for (int back = 4; back >= 0; back--) { // fairies cross from both sides
+            int x = (t - back) * 42;
+            int wave = (int) (Math.sin((t - back) * 0.5) * 20);
+            drawFairy(g, x, 105 + wave, back, t);
+            drawFairy(g, 700 - x, 370 - wave, back, t);
+        }
+
+        if (t >= 6) { // the name fades in, no shake
+            int alpha = Math.min(255, (t - 5) * 40);
+            g.setFont(new Font("Arial", Font.BOLD, 34));
+            int tx = 540 - g.getFontMetrics().stringWidth("SOTEN KISSHUN") / 2;
+            g.setColor(new Color(230, 140, 30, alpha));
+            g.drawString("SOTEN KISSHUN", tx + 3, 363);
+            g.setColor(new Color(255, 255, 255, alpha));
+            g.drawString("SOTEN KISSHUN", tx, 360);
+        }
+
+        int bar = Math.min(45, (t + 1) * 15); // gold-edged bars slide in
+        g.setColor(Color.BLACK);
+        g.fillRect(-10, 0, 720, bar);
+        g.fillRect(-10, 450 - bar, 720, bar);
+        g.setColor(new Color(255, 200, 70));
+        g.fillRect(-10, bar, 720, 4);
+        g.fillRect(-10, 446 - bar, 720, 4);
+
+        if (t >= 16) { // soft flash on the way out
+            g.setColor(new Color(255, 240, 200, 130));
             g.fillRect(-10, 0, 720, 450);
         }
     }
@@ -433,7 +648,7 @@ public class SpecialEffects {
             int cx = e.getX() + 30;
             int cy = e.getY() + 60 - e.getSpriteHeight() / 2;
             for (int ring = 0; ring < 2; ring++) {
-                int r = 10 + t * 5 - ring * 12;
+                int r = 15 + t * 8 - ring * 18;
                 if (r > 0) g.drawOval(cx - r, cy - r / 2, r * 2, r);
             }
         }
@@ -489,8 +704,8 @@ public class SpecialEffects {
         int frame = age < HIT ? 3 : age <= 42 ? 4 : 5;
         if (frame == 3) length = length * (age - 20) / (HIT - 20); // grows outward
         int[] f = fx.frames[frame];
-        int half = (f[3] - f[1]) * 3 / 2;                  // 3x size
-        if (frame == 4 && age % 4 < 2) half += 6;          // the full beam pulses
+        int half = (f[3] - f[1]) * 2;                      // 3x size
+        if (frame == 4 && age % 4 < 2) half += 8;          // the full beam pulses
 
         Graphics2D g2 = (Graphics2D) g.create();
         g2.translate(x, y);
