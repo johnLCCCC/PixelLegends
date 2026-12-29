@@ -137,7 +137,7 @@ public class SummonPanel extends JPanel {
         banner.setOpaque(false);
         banner.add(text("FEATURED MYTHICS", 18, Rarity.MYTHIC.color), BorderLayout.NORTH);
         banner.add(row, BorderLayout.CENTER);
-        banner.add(text("Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
+        banner.add(text("Divine" + SummonSystem.rate(Rarity.DIVINE) + "%   |   Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
                 + SummonSystem.rate(Rarity.LEGENDARY) + "%", 13, Color.WHITE),
                 BorderLayout.SOUTH);
         setContent(banner);
@@ -238,7 +238,7 @@ public class SummonPanel extends JPanel {
 
     private void fillPool() {
         pool.removeAll();
-        Rarity[] order = {Rarity.MYTHIC, Rarity.LEGENDARY, Rarity.EPIC, Rarity.RARE};
+        Rarity[] order = {Rarity.DIVINE, Rarity.MYTHIC, Rarity.LEGENDARY, Rarity.EPIC, Rarity.RARE};
 
         for (Rarity r : order) {
             JLabel title = text(r + "  " + SummonSystem.rate(r) + "%", 15, r.color);

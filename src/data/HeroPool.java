@@ -12,6 +12,8 @@ public class HeroPool {
     private static final Map<String, Rarity> RARITY = new LinkedHashMap<>();
 
     static {
+        add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");  
+
         add("Julius", Rarity.MYTHIC, "Ranged", "Light");    
         add("Goku", Rarity.MYTHIC, "Ranged", "Light");
         add("Saitama", Rarity.MYTHIC, "Fighter", "Light");
@@ -71,6 +73,7 @@ public class HeroPool {
             case EPIC:      boost = 1.2;  break;
             case LEGENDARY: boost = 1.45; break;
             case MYTHIC:    boost = 1.75; break;
+            case DIVINE:    boost = 2.20; break;
             default:        boost = 1.0;
         }
 

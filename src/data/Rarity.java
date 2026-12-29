@@ -8,7 +8,8 @@ public enum Rarity {
     LEGENDARY(5, 1.5, new Color(255, 195, 40)),
     MYTHIC(6, 1.9, new Color(255, 60, 70)),
     SECRET(8, 2.5, new Color(40, 230, 200)),
-    DIVINE(9, 3.2, Color.WHITE);
+    DIVINE(9, 3.2, new Color(128, 0, 255));
+    //DIVINE(9, 3.2, new Color(153, 50, 204));
 
     public final int stars;
     public final double powerMultiplier;
