@@ -285,6 +285,7 @@ public class BattleManager {
     public List<Enemy> getEnemies() { return enemies; }
     public int getWave() { return wave; }
     public boolean isDefeated() { return defeatTimer > 0; }
+    public int getDefeatTimer() { return defeatTimer; }
     public RaidMode getRaid() { return raid; }
     public String getRaidResult() { return raidResult; }
     public int getRewardGems() { return rewardGems; }

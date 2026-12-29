@@ -97,6 +97,9 @@ public class Hero extends Unit {
 
     // only the name shown changes, the skill itself stays the same
     @Override
+    public int introTicks() { return name.equals("Saitama") ? 10 : 0; } // flash step
+
+    @Override
     public String getSpecialName() {
         switch (name) {
             case "Gojo":   return "Hollow Purple";
@@ -109,6 +112,8 @@ public class Hero extends Unit {
             case "Broly":   return "Gigantic Meteor";
             case "Saitama": return "Serious Punch";
             case "Vegeta":  return "Final Flash";
+            case "Ichigo":  return "Getsuga Tensho";
+            case "Jotaro":  return "Ora Ora Rush";
             default:       return super.getSpecialName();
         }
     }

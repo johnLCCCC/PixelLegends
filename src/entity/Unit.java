@@ -128,7 +128,8 @@ public abstract class Unit {
 
     public void clearShot() { shotColor = null; }
 
-    public void showSkill(String name) { skillName = name; skillTimer = 30; }
+    public void showSkill(String name) { skillName = name; skillTimer = 30 + introTicks(); }
+    public int introTicks() { return 0; } // extra time before the cut-in
     public String getSkillName() { return skillName; }
     public int getSkillTimer() { return skillTimer; }
     public abstract String getSpriteFolder();

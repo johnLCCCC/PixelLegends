@@ -11,16 +11,19 @@
 - Special effects for Gojo, Naruto, Sukuna, Goku, Jinwoo, Orihime
 - Mythic cut-ins, Orihime and Jinwoo cutscenes
 - New Jinwoo effect (pixel explosion) and Orihime dome
+- Julius, Broly, Vegeta and Saitama specials
+- Saitama flash step
+- New wave banner
+- Orihime base stats
 
 ## Test next
-1. Latest Jinwoo and Orihime effects and cutscenes
-2. All four Mythic cut-ins
+1. Saitama flash step and Serious Punch
+2. All special cut-ins
 3. A fresh start (back up, then delete `saves/save.properties`)
 
 ## Next
-1. Fix Orihime's base stats (`SECRET` case in `HeroPool`)
-2. Balance raid PWR and boss damage
-3. More hero specials
+1. Balance raid PWR and boss damage
+2. More hero specials
 
 ## Later
 - Story mode

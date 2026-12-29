@@ -205,12 +205,14 @@ public class BattlePanel extends JPanel {
 
         Unit special = null;
         for (Unit u : battle.getHeroes()) {
-            if (u.isAlive() && u.getSkillTimer() > 0) special = u;
+            // above 30 = intro (Saitama's flash step), no cut-in yet
+            if (u.isAlive() && u.getSkillTimer() > 0 && u.getSkillTimer() <= 30) special = u;
         }
 
         if (special == null) {
             drawScene(g);
             drawWaveBanner(g);
+            drawDefeatBanner(g);
             drawAwakenBanner(g);
             return;
         }
@@ -481,9 +483,6 @@ public class BattlePanel extends JPanel {
         g.setColor(Color.WHITE);
         g.drawString("Gems: " + player.getGems(), 560, 35);
 
-        if (battle.isDefeated()) {
-            drawCentered(g, "DEFEATED", 135, 24, Color.RED);
-        }
     }
 
     private void drawCentered(Graphics g, String text, int y, int size, Color color) {
@@ -504,6 +503,14 @@ public class BattlePanel extends JPanel {
         int h = u.getSpriteHeight();
         int x = u.getDrawX();
         int y = u.getDrawY();
+        double step = flashStep(u); // 0 = at home, 1 = in front of the enemy
+        int stepX = 0, stepY = 0;
+        if (step > 0) {
+            stepX = battle.getEffectTarget().getX() - 70 - x;
+            stepY = battle.getEffectTarget().getY() - y;
+            x += (int) (stepX * step);
+            y += (int) (stepY * step);
+        }
         int top = y + 60 - h;
         int impact = u.getImpact();
         int shake = impact > 0 ? (impact % 2 == 0 ? 4 : -4) : 0;
@@ -512,7 +519,22 @@ public class BattlePanel extends JPanel {
         int w = img != null ? img.getWidth(null) * h / img.getHeight(null) : 60;
         int left = img != null ? x + 30 - w / 2 : x;
 
-        if (u.isDashing()) drawTrail(g, u, img, w, h);
+        if (u.isDashing() && step == 0) drawTrail(g, u, img, w, h);
+
+        if (step > 0 && step < 1 && img != null) { // flash step afterimages
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+            for (int back = 1; back <= 3; back++) {
+                int bx = left - (int) (stepX * step * back / 4);
+                int by = top - (int) (stepY * step * back / 4);
+                g2.drawImage(tint(u, img, Color.WHITE), bx, by, w, h, null);
+            }
+            g2.setColor(Color.WHITE); // speed lines
+            for (int i = 0; i < 6; i++) {
+                g2.fillRect(left - 90 - i * 23 % 60, top + 12 + i * 13, 80, 2);
+            }
+            g2.dispose();
+        }
 
         if (img != null) {
             g.drawImage(img, left + shake, top, w, h, null);
@@ -543,6 +565,16 @@ public class BattlePanel extends JPanel {
             g.setFont(new Font("Arial", Font.BOLD, 14));
             g.drawString(u.getSkillName(), x - 5, top - 28);
         }
+    }
+
+    // Saitama jumps to the enemy before the cut-in and returns after the punch
+    private double flashStep(Unit u) {
+        if (!u.getName().equals("Saitama") || !u.isAlive()) return 0;
+        int t = u.getSkillTimer();
+        if (t > 30) return Math.min(1, (30 + u.introTicks() - t) / 6.0); // going
+        if (t > 0) return 1; // cut-in
+        if (battle.getEffectCaster() != u) return 0;
+        return Math.min(1, (48 - battle.getEffectAge()) / 6.0); // punch, then back
     }
 
     // faded colored copies behind a dashing unit
@@ -750,6 +782,67 @@ public class BattlePanel extends JPanel {
             sub += (sub.isEmpty() ? "" : "   |   ") + "+" + battle.getWaveBonus() + " GEMS";
         }
         drawCentered(g2, sub, 211, 14, Color.WHITE);
+        g2.dispose();
+    }
+
+    private void drawDefeatBanner(Graphics g) {
+        if (!battle.isDefeated()) return;
+
+        int age = 60 - battle.getDefeatTimer(); // counts up 0 to 59
+        int w = getWidth();
+        int mid = w / 2;
+
+        // 0 to 1, fast at first then slowing down
+        float in = Math.min(1f, age / 10f);
+        float ease = 1 - (1 - in) * (1 - in) * (1 - in);
+
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        // the screen slowly darkens with a red tint
+        g2.setColor(new Color(40, 0, 5, Math.min(170, age * 8)));
+        g2.fillRect(0, 0, w, getHeight());
+
+        // band opens from the middle
+        int open = (int) (55 * ease);
+        Color dark = new Color(60, 0, 10, 235);
+        Color clear = new Color(60, 0, 10, 0);
+        float[] stops = {0f, 0.25f, 0.75f, 1f};
+        g2.setPaint(new LinearGradientPaint(0, 0, w, 0, stops,
+                new Color[]{clear, dark, dark, clear}));
+        g2.fillRect(0, 190 - open, w, open * 2);
+
+        Color red = new Color(255, 65, 60);
+        Color faded = new Color(255, 65, 60, 0);
+        g2.setPaint(new LinearGradientPaint(0, 0, w, 0, stops,
+                new Color[]{faded, red, red, faded}));
+        int half = (int) (mid * ease);
+        g2.fillRect(mid - half, 190 - open, half * 2, 2);
+        g2.fillRect(mid - half, 188 + open, half * 2, 2);
+
+        // title drops in, then shakes once it lands
+        int drop = age < 10 ? (10 - age) * 5 : 0;
+        int shake = age >= 10 && age < 18 ? (age % 2 == 0 ? 5 : -5) : 0;
+        if (age >= 4) {
+            g2.translate(shake, -drop);
+            for (int dx = -2; dx <= 2; dx += 2) {      // dark outline
+                for (int dy = -2; dy <= 2; dy += 2) {
+                    g2.translate(dx, dy);
+                    drawCentered(g2, "DEFEATED", 190, 46, Color.BLACK);
+                    g2.translate(-dx, -dy);
+                }
+            }
+            drawCentered(g2, "DEFEATED", 190, 46, red);
+            g2.translate(-shake, drop);
+        }
+
+        if (age >= 18) {
+            drawCentered(g2, "You reached Wave " + battle.getWave(), 218, 15, Color.WHITE);
+        }
+        if (age >= 30 && age / 6 % 2 == 0) { // blinks
+            drawCentered(g2, "Restarting...", 236, 12, Color.LIGHT_GRAY);
+        }
         g2.dispose();
     }
 

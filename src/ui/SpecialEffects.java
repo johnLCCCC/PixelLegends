@@ -24,6 +24,9 @@ public class SpecialEffects {
         Color first, second, main;
         int[][] frames; // null = beam sheet like Gojo's
         boolean beam;   // true = the flying part stretches into a beam
+        int cap = 22;    // width of the round end inside the PNG (beam sheets)
+        int release = 20; // tick when the beam starts shooting, higher = faster beam
+        double zoom = 1; // below 1 for sheets drawn bigger than Goku's
         int ticks = TOTAL;
     }
 
@@ -60,6 +63,36 @@ public class SpecialEffects {
                 {0, 123, 71, 153},                                     // flying
                 {0, 156, 70, 203}, {1, 206, 69, 245}                   // clock burst, frozen
             });
+        add("Vegeta", "vegeta.png", Color.WHITE,
+            new Color(255, 225, 40), new Color(255, 205, 30), new int[][] {
+            {1, 0, 19, 19}, {1, 20, 31, 38}, {1, 39, 29, 64},        // charge
+            {1, 65, 41, 83},                                          // beam starting
+            {1, 85, 124, 104}, {0, 105, 103, 124}                    // full beam, fade
+        });
+        if (EFFECTS.containsKey("Vegeta")) {
+            Effect vegeta = EFFECTS.get("Vegeta");
+            vegeta.beam = true;
+            vegeta.cap = 18;
+            vegeta.release = 28; // reaches the enemies in 4 ticks
+        }
+        add("Saitama", "saitama.png", Color.WHITE,
+            new Color(255, 205, 40), new Color(255, 190, 30), new int[][] {
+            {0, 0, 41, 24}, {0, 27, 56, 59}, {1, 65, 55, 104},        // charge
+            {0, 110, 79, 139},                                        // dash
+            {0, 143, 145, 211}, {0, 215, 169, 262}                    // impact, dust
+        });
+        add("Ichigo", "ichigo.png", Color.WHITE,
+            new Color(230, 20, 40), new Color(220, 10, 30), new int[][] {
+            {2, 0, 20, 12}, {0, 14, 28, 30}, {2, 31, 14, 54},         // charge
+            {2, 55, 39, 76},                                          // flying
+            {2, 76, 53, 103}, {1, 105, 43, 123}                       // impact, shards
+        });
+        add("Jotaro", "jotaro.png", Color.WHITE,
+            new Color(190, 90, 255), new Color(140, 40, 220), new int[][] {
+            {0, 0, 50, 24}, {1, 28, 53, 80},                          // charge
+            {4, 84, 73, 106}, {4, 111, 122, 155},                     // one fist, barrage
+            {2, 156, 145, 207}, {1, 209, 106, 245}                    // finisher, sparks
+        });
         // Divine and Secret: one picture each, animated in code, longer
         add("Broly", "broly.png", Color.WHITE,
             new Color(130, 255, 60), new Color(80, 230, 50), new int[][] {
@@ -186,6 +219,22 @@ public class SpecialEffects {
         }
 
 
+        if (caster.getName().equals("Saitama")) {
+            Unit target = enemies.get(0); // he already flash stepped in front of it
+            drawSeriousPunch(g, fx, target.getX() + 10, target.getY() + 15, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Ichigo")) {
+            drawGetsuga(g, fx, x, y, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Jotaro")) {
+            drawOraRush(g, fx, x, y, enemies, age);
+            return;
+        }
+
         if (fx.frames != null) {
             if (fx.beam) drawBeam(g, fx, x, y, enemies, age);
             else drawThrown(g, fx, x, y, enemies, age);
@@ -194,7 +243,8 @@ public class SpecialEffects {
                 case "Julius": drawTimeStop(g, enemies, age); break;
                 case "Sukuna": drawWorldCut(g, enemies.get(0), age); break;
                 case "Naruto": drawWindBlades(g, x, y, enemies.get(0), age); break;
-                case "Goku":   drawKi(g, x, y, enemies, age); break;
+                case "Goku":   drawKi(g, x, y, enemies, age, new Color(180, 240, 255), fx.release); break;
+                case "Vegeta": drawKi(g, x, y, enemies, age, new Color(255, 240, 120), fx.release); break;
             }
             return;
         }
@@ -711,9 +761,10 @@ public class SpecialEffects {
     }
 
     // Goku: lightning while charging, shockwave rings when the beam hits
-    private static void drawKi(Graphics g, int x, int y, List<? extends Unit> enemies, int age) {
-        if (age <= 20) {
-            g.setColor(new Color(180, 240, 255));
+    private static void drawKi(Graphics g, int x, int y, List<? extends Unit> enemies, int age,
+                               Color color, int release) {
+        if (age <= release) {
+            g.setColor(color);
             for (int i = 0; i < 4; i++) {
                 double a = i * Math.PI / 2 + (age / 2) * 1.3; // jumps every 2 ticks
                 int midX = x + (int) (Math.cos(a) * 22), midY = y + (int) (Math.sin(a) * 22);
@@ -724,7 +775,8 @@ public class SpecialEffects {
         }
         int t = age - HIT;
         if (t < 0) return;
-        g.setColor(new Color(180, 240, 255, Math.max(0, 230 - t * 15)));
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(),
+                Math.max(0, 230 - t * 15)));
         for (Unit e : enemies) {
             int cx = e.getX() + 30;
             int cy = e.getY() + 60 - e.getSpriteHeight() / 2;
@@ -768,7 +820,7 @@ public class SpecialEffects {
     // charge at the hero, then stretch a beam through the enemies
     private static void drawBeam(Graphics g, Effect fx, int x, int y,
                                  List<? extends Unit> enemies, int age) {
-        if (age <= 20) {
+        if (age <= fx.release) {
             drawCharge(g, fx, x, y, age);
             drawFrame(g, fx, Math.min(2, age / 7), x, y);
             return;
@@ -783,21 +835,24 @@ public class SpecialEffects {
         int length = (int) Math.hypot(endX - x, endY - y) + 100;
 
         int frame = age < HIT ? 3 : age <= 42 ? 4 : 5;
-        if (frame == 3) length = length * (age - 20) / (HIT - 20); // grows outward
+        if (frame == 3) length = length * (age - fx.release) / (HIT - fx.release); // grows outward
         int[] f = fx.frames[frame];
-        int half = (f[3] - f[1]) * 2;                      // 3x size
+        int half = (int) ((f[3] - f[1]) * 2 * fx.zoom);
         if (frame == 4 && age % 4 < 2) half += 8;          // the full beam pulses
+
+        // half the drawn width of the round end; other sheets keep it round
+        int r = fx.cap == 22 ? 33 : half;
 
         Graphics2D g2 = (Graphics2D) g.create();
         g2.translate(x, y);
         g2.rotate(Math.atan2(endY - y, endX - x));
         // left part = round source, the rest is stretched to reach the enemies
-        g2.drawImage(fx.sheet, -33, -half, 33, half, f[0], f[1], f[0] + 22, f[3], null);
-        int tip = frame == 4 ? 22 : 0; // the full beam keeps its round end unstretched
-        int end = Math.max(34, length);
-        g2.drawImage(fx.sheet, 33, -half, end, half, f[0] + 22, f[1], f[2] - tip, f[3], null);
+        g2.drawImage(fx.sheet, -r, -half, r, half, f[0], f[1], f[0] + fx.cap, f[3], null);
+        int tip = frame == 4 ? fx.cap : 0; // the full beam keeps its round end unstretched
+        int end = Math.max(r + 1, length);
+        g2.drawImage(fx.sheet, r, -half, end, half, f[0] + fx.cap, f[1], f[2] - tip, f[3], null);
         if (tip > 0) {
-            g2.drawImage(fx.sheet, end, -half, end + tip * 3, half, f[2] - tip, f[1], f[2], f[3], null);
+            g2.drawImage(fx.sheet, end, -half, end + r * 2, half, f[2] - tip, f[1], f[2], f[3], null);
         }
         g2.dispose();
     }
@@ -848,7 +903,7 @@ public class SpecialEffects {
     // draws one frame centered on (cx, cy), hit frames are bigger
     private static void drawFrame(Graphics g, Effect fx, int frame, int cx, int cy) {
         int[] f = fx.frames[frame];
-        double scale = frame >= 4 ? 2.5 : 2;
+        double scale = (frame >= 4 ? 2.5 : 2) * fx.zoom;
         int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
     }
@@ -1002,9 +1057,189 @@ public class SpecialEffects {
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
     }
 
+    // Saitama: silent pause, then one huge punch
+    private static void drawSeriousPunch(Graphics g, Effect fx, int x, int y,
+                                         List<? extends Unit> enemies, int age) {
+        int endX = 0, endY = 0;
+        for (Unit e : enemies) {
+            endX += e.getX() + 30;
+            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
+        }
+        endX /= enemies.size();
+        endY /= enemies.size();
+
+        if (age < HIT) { // silent pause, then the fist glows
+            g.setColor(new Color(0, 0, 0, Math.min(140, age * 6)));
+            g.fillRect(-10, 0, 720, 450);
+            if (age < 10) return;
+            if (age < 26) drawCharge(g, fx, x, y, age);
+            double scale = age >= 26 && age % 4 < 2 ? 1.0 : 1.3;
+            if (age < 29) drawScaled(g, fx, Math.min(2, (age - 10) / 6), x, y, scale);
+            else drawScaled(g, fx, 3, x + 10, y, 1.5); // the jab
+            return;
+        }
+
+        int t = age - HIT;
+        drawImpact(g, fx, enemies, t);
+
+        Graphics2D g2 = (Graphics2D) g.create();
+        if (t < 10) { // shockwave bursts out from the enemy
+            double scale = 1.5 + Math.min(t, 5) * 0.2; // grows to 2.5x
+            int half = (int) (145 * scale / 2);
+            int cx = Math.min(endX - 60 + half, 700 - half); // stays on screen
+            drawScaled(g2, fx, 4, cx, endY, scale);
+        } else {      // dust drifts away and fades
+            float alpha = Math.max(0f, 1f - (t - 10) / 6f);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            drawScaled(g2, fx, 5, endX + 40 + (t - 10) * 8, endY + 10, 2);
+        }
+        g2.dispose();
+    }
+
+    // Ichigo: charge the blade, then a huge crescent that grows as it flies
+    private static void drawGetsuga(Graphics g, Effect fx, int x, int y,
+                                    List<? extends Unit> enemies, int age) {
+        int endX = 0, endY = 0;
+        for (Unit e : enemies) {
+            endX += e.getX() + 30;
+            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
+        }
+        endX /= enemies.size();
+        endY /= enemies.size();
+
+        if (age < 26) {
+            drawCharge(g, fx, x, y, age);
+            double scale = age >= 18 && age % 4 < 2 ? 3.6 : 3;
+            drawScaled(g, fx, Math.min(2, age / 9), x, y, scale);
+            return;
+        }
+
+        if (age < HIT) { // fast slash, with two faded copies behind
+            double done = (age - 25) / (double) (HIT - 25);
+            for (int back = 2; back >= 0; back--) {
+                double at = Math.max(0, done - back * 0.18);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - back * 0.35f));
+                drawScaled(g2, fx, 3, x + (int) ((endX - x) * at), y + (int) ((endY - y) * at),
+                        3 + at * 2);
+                g2.dispose();
+            }
+            return;
+        }
+
+        int t = age - HIT;
+        drawImpact(g, fx, enemies, t);
+        if (t < 10) {
+            drawScaled(g, fx, 4, endX, endY, 3.5 + Math.min(t, 4) * 0.4);
+            drawCut(g, endX, endY, 220 - t * 12, -0.6, Math.max(2, 14 - t), fx.main);
+        } else {
+            Graphics2D g2 = (Graphics2D) g.create();
+            float alpha = Math.max(0f, 1f - (t - 10) / 6f);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            drawScaled(g2, fx, 5, endX + (t - 10) * 5, endY + (t - 10) * 2, 3.5);
+            g2.dispose();
+        }
+    }
+
+    private static final Image STAND = tint(SpriteLoader.load("assets/heroes/Jotaro.png"),
+            new Color(150, 50, 255, 190));
+
+    // a purple glowing copy of a picture, made once
+    private static Image tint(Image img, Color color) {
+        if (img == null) return null;
+        BufferedImage out = new BufferedImage(img.getWidth(null), img.getHeight(null),
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = out.createGraphics();
+        g2.drawImage(img, 0, 0, null);
+        g2.setComposite(AlphaComposite.SrcAtop);
+        g2.setColor(color);
+        g2.fillRect(0, 0, out.getWidth(), out.getHeight());
+        g2.dispose();
+        return out;
+    }
+
+    // Jotaro: the Stand appears, throws a barrage, then one giant finisher
+    private static void drawOraRush(Graphics g, Effect fx, int x, int y,
+                                    List<? extends Unit> enemies, int age) {
+        int endX = 0, endY = 0;
+        for (Unit e : enemies) {
+            endX += e.getX() + 30;
+            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
+        }
+        endX /= enemies.size();
+        endY /= enemies.size();
+
+        // the Stand rises behind him, then jumps to the enemy
+        if (STAND != null && age >= 8 && age < 42) {
+            int h = 150;
+            int w = STAND.getWidth(null) * h / STAND.getHeight(null);
+            double go = Math.max(0, Math.min(1, (age - 18) / 4.0)); // 0 = home, 1 = at enemy
+            int sx = x - 60 + (int) ((endX - 130 - (x - 60)) * go);
+            int sy = y + 45 + (int) ((endY - y - 15) * go) + (age % 6 < 3 ? 0 : 3);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                    Math.min(0.85f, (age - 7) / 8f)));
+            g2.drawImage(STAND, sx - w / 2, sy - h, w, h, null);
+            g2.dispose();
+        }
+
+        if (age < 20) {
+            drawCharge(g, fx, x, y, age);
+            drawScaled(g, fx, age < 8 ? 0 : 1, x - 30, y + (age < 8 ? 30 : 0), 2);
+            return;
+        }
+
+        if (age < HIT) { // ORA ORA ORA
+            drawScaled(g, fx, 3, endX - 40 + (age % 2) * 14, endY + (age % 3 - 1) * 8, 1.4);
+            for (int i = 0; i < 3; i++) { // extra fists in changing spots
+                int dx = (age * 37 + i * 53) % 60;
+                int dy = (age * 29 + i * 41) % 110 - 55;
+                drawScaled(g, fx, 2, endX - 50 + dx, endY + dy, 1.2);
+                g.setColor(Color.WHITE);
+                g.fillRect(endX + dx - 20, endY + dy - 3, 8, 8);
+            }
+            g.setFont(new Font("Arial", Font.BOLD, 24));
+            for (int i = 0; i <= (age - 20) / 3; i++) { // one more word every 3 ticks
+                int tx = endX - 170 + i * 67 % 230;
+                int ty = endY - 75 - i * 31 % 50;
+                g.setColor(Color.BLACK);
+                g.drawString("ORA!", tx + 2, ty + 2);
+                g.setColor(i % 2 == 0 ? new Color(255, 215, 70) : new Color(220, 150, 255));
+                g.drawString("ORA!", tx, ty);
+            }
+            return;
+        }
+
+        int t = age - HIT;
+        drawImpact(g, fx, enemies, t);
+        if (t < 10) { // giant fist, its burst lands on the enemy
+            double scale = 1.6 + Math.min(t, 4) * 0.15;
+            drawScaled(g, fx, 4, endX - (int) (40 * scale), endY, scale);
+        } else {
+            Graphics2D g2 = (Graphics2D) g.create();
+            float alpha = Math.max(0f, 1f - (t - 10) / 6f);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            drawScaled(g2, fx, 5, endX, endY, 1.8 + (t - 10) * 0.1);
+            g2.dispose();
+        }
+    }
+
     // extra screen shake: a rumble while Broly charges, a hard quake on impact
     public static int shake(Unit caster, int age) {
-        if (caster == null || !caster.getName().equals("Broly")) return 0;
+        if (caster == null) return 0;
+        if (caster.getName().equals("Vegeta") || caster.getName().equals("Ichigo")) { // quake on the hit
+            int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Saitama")) { // the hardest hit
+            int power = age >= HIT && age < HIT + 12 ? HIT + 14 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Jotaro")) { // rattle during the rush, slam at the end
+            int power = age >= 20 && age < HIT ? 3 : age >= HIT && age < HIT + 10 ? HIT + 11 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (!caster.getName().equals("Broly")) return 0;
         int power = 0;
         if (age < 22) power = 3;
         if (age >= HIT && age < HIT + 12) power = HIT + 12 - age;
