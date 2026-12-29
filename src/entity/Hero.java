@@ -105,6 +105,10 @@ public class Hero extends Unit {
             case "Goku":   return "Kamehameha";
             case "Jinwoo": return "Arise";
             case "Orihime": return "Soten Kisshun";
+            case "Julius":  return "Chrono Stasis";
+            case "Broly":   return "Gigantic Meteor";
+            case "Saitama": return "Serious Punch";
+            case "Vegeta":  return "Final Flash";
             default:       return super.getSpecialName();
         }
     }

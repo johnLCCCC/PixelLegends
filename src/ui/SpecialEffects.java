@@ -54,11 +54,18 @@ public class SpecialEffects {
         });
         if (EFFECTS.containsKey("Goku")) EFFECTS.get("Goku").beam = true;
 
+            add("Julius", "julius.png", Color.WHITE,
+                new Color(80, 230, 255), new Color(255, 200, 60), new int[][] {
+                {10, 0, 61, 30}, {5, 36, 65, 69}, {5, 72, 66, 119},    // book
+                {0, 123, 71, 153},                                     // flying
+                {0, 156, 70, 203}, {1, 206, 69, 245}                   // clock burst, frozen
+            });
         // Divine and Secret: one picture each, animated in code, longer
         add("Jinwoo", "jinwoo.png", Color.WHITE,
                 new Color(150, 60, 255), new Color(150, 60, 255));
         add("Orihime", "orihime.png", Color.WHITE,
                 new Color(255, 200, 70), new Color(255, 200, 70));
+        if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = 72; // 48 + 24 frozen
         for (String name : new String[]{"Jinwoo", "Orihime"}) {
             if (EFFECTS.containsKey(name)) EFFECTS.get(name).ticks = LONG;
         }
@@ -85,10 +92,68 @@ public class SpecialEffects {
         return fx == null ? 0 : fx.ticks;
     }
 
+    // how black and white the battlefield is, 0 = full color, 1 = no color
+    public static float grayAmount(Unit caster, int age) {
+        if (caster == null || !caster.getName().equals("Julius")) return 0;
+        if (age < 24 || age >= 64) return 0;
+        float p = 1f;                        // time is stopped
+        if (age < 36) p = (age - 23) / 13f;  // wave going out
+        if (age >= 52) p = (64 - age) / 13f; // wave coming back
+        return p * p * (3 - 2 * p);          // slow, fast, slow
+    }
+
+
+    // the clock behind Julius that keeps ticking while time is stopped
+    public static void drawTicking(Graphics g, int cx, int cy, int age) {
+        if (age < 28 || age >= 52) return;
+        g.setColor(new Color(255, 215, 90));
+        for (int i = 0; i < 12; i++) { // hour marks
+            double a = i * Math.PI / 6;
+            g.fillRect(cx + (int) (Math.cos(a) * 70) - 4, cy + (int) (Math.sin(a) * 70) - 4, 8, 8);
+        }
+        int ticks = (int) Math.sqrt((age - 28) * 2); // ticking slows down
+        drawHand(g, cx, cy, 60, ticks * Math.PI / 6 - Math.PI / 2, Color.WHITE);
+
+        int beat = (age - 28) % 4; // a ring pulses with each tick
+        int r = 75 + beat * 10;
+        g.setColor(new Color(150, 240, 255, 220 - beat * 60));
+        g.drawOval(cx - r, cy - r, r * 2, r * 2);
+        g.drawOval(cx - r - 2, cy - r - 2, r * 2    + 4, r * 2 + 4);
+    }
+
+    // the edge of the time wave: a gold ring with echoes that stretch when it moves fast
+    public static void drawWave(Graphics g, int cx, int cy, int r, float amount, boolean returning) {
+        float speed = 4 * amount * (1 - amount); // 0 at both ends, 1 in the middle
+        int gap = 10 + (int) (speed * 35);
+        int way = returning ? 1 : -1;            // echoes trail behind
+
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setStroke(new java.awt.BasicStroke(4));
+        for (int i = 1; i <= 3; i++) {           // fading echoes
+            int e = r + way * i * gap;
+            if (e <= 0) continue;
+            g2.setColor(new Color(150, 240, 255, 200 - i * 50));
+            g2.drawOval(cx - e, cy - e, e * 2, e * 2);
+        }
+        g2.setStroke(new java.awt.BasicStroke(14)); // main ring: glow, gold, white core
+        g2.setColor(new Color(255, 215, 90, 90));
+        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
+        g2.setStroke(new java.awt.BasicStroke(7));
+        g2.setColor(new Color(255, 215, 90));
+        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
+        g2.setStroke(new java.awt.BasicStroke(2));
+        g2.setColor(Color.WHITE);
+        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
+        g2.dispose();
+    }
+
     public static void draw(Graphics g, Unit caster, List<? extends Unit> enemies, int age) {
         if (caster == null || enemies.isEmpty()) return;
         Effect fx = EFFECTS.get(caster.getName());
         if (fx == null) return;
+
+        // Julius stops time: the animation holds still for 24 ticks
+        if (caster.getName().equals("Julius") && age >= 28) age = Math.max(28, age - 24);
 
         // darken the battlefield so the effect stands out
         g.setColor(new Color(10, 0, 30, 110));
@@ -111,6 +176,7 @@ public class SpecialEffects {
             else drawThrown(g, fx, x, y, enemies, age);
             if (age >= HIT) drawImpact(g, fx, enemies, age - HIT);
             switch (caster.getName()) {
+                case "Julius": drawTimeStop(g, enemies, age); break;
                 case "Sukuna": drawWorldCut(g, enemies.get(0), age); break;
                 case "Naruto": drawWindBlades(g, x, y, enemies.get(0), age); break;
                 case "Goku":   drawKi(g, x, y, enemies, age); break;
@@ -770,6 +836,70 @@ public class SpecialEffects {
         double scale = frame >= 4 ? 2.5 : 2;
         int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
+    }
+
+    // Julius: a giant clock ticks, time freezes, then shatters
+    private static void drawTimeStop(Graphics g, List<? extends Unit> enemies, int age) {
+        if (age < 16) return;
+
+        int cx = 0, cy = 0;
+        for (Unit e : enemies) {
+            cx += e.getX() + 30;
+            cy += e.getY() + 60 - e.getSpriteHeight() / 2;
+        }
+        cx /= enemies.size();
+        cy /= enemies.size();
+
+        Color gold = new Color(255, 215, 90);
+        Color cyan = new Color(150, 240, 255);
+
+        if (age < 40) {
+            int r = Math.min(100, (age - 16) * 9); // the clock grows
+            for (int i = 0; i < 60; i++) {         // blocky rim
+                double a = i * Math.PI / 30;
+                g.setColor(i % 5 == 0 ? Color.WHITE : gold);
+                int size = i % 5 == 0 ? 8 : 4;
+                g.fillRect(cx + (int) (Math.cos(a) * r) - size / 2,
+                        cy + (int) (Math.sin(a) * r) - size / 2, size, size);
+            }
+            int tick = Math.min(age, 28);          // hands stop at 28
+            drawHand(g, cx, cy, r * 3 / 4, tick * 0.9, cyan);
+            drawHand(g, cx, cy, r / 2, tick * 0.25, Color.WHITE);
+
+            for (int i = 0; i < 24; i++) {         // sparks hang still when frozen
+                int px = cx - 130 + (i * 67) % 260;
+                int py = cy + 90 - (i * 41 + tick * 6) % 180;
+                g.setColor(i % 2 == 0 ? gold : cyan);
+                g.fillRect(px, py, 4 + i % 3, 4 + i % 3);
+            }
+            return;
+        }
+
+        // time resumes: the clock breaks into falling shards
+        int t = age - 40;
+        int alpha = Math.max(0, 255 - t * 30);
+        for (int i = 0; i < 20; i++) {
+            double a = i * Math.PI / 10;
+            int far = 100 + t * (8 + i % 3 * 4);
+            int px = cx + (int) (Math.cos(a) * far);
+            int py = cy + (int) (Math.sin(a) * far) + t * t; // gravity
+            g.setColor(i % 2 == 0 ? new Color(255, 215, 90, alpha)
+                                  : new Color(150, 240, 255, alpha));
+            g.fillPolygon(new int[]{px, px + 14, px + 4}, new int[]{py - 10, py, py + 12}, 3);
+        }
+        int r = 40 + t * 22; // shockwave ring
+        g.setColor(new Color(255, 255, 255, alpha));
+        g.drawOval(cx - r, cy - r, r * 2, r * 2);
+        g.drawOval(cx - r + 3, cy - r + 3, r * 2 - 6, r * 2 - 6);
+    }
+
+    // one clock hand made of square pixels
+    private static void drawHand(Graphics g, int x, int y, int length, double angle, Color color) {
+        g.setColor(color);
+        for (int d = 0; d < length; d += 4) {
+            g.fillRect(x + (int) (Math.cos(angle) * d) - 3,
+                    y + (int) (Math.sin(angle) * d) - 3, 6, 6);
+        }
     }
 
     // particles and color flash, used by every effect

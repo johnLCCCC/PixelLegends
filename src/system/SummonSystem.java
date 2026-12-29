@@ -50,11 +50,11 @@ public class SummonSystem {
     public static double rate(Rarity r) {
         switch (r) {
             case DIVINE:    return 0.01;
-            case SECRET:    return 0.49;
-            case MYTHIC:    return 0.5;
-            case LEGENDARY: return 4;
-            case EPIC:      return 30;
-            case RARE:      return 65;
+            case SECRET:    return 0.05;
+            case MYTHIC:    return 0.50;
+            case LEGENDARY: return 4.00;
+            case EPIC:      return 30.00;
+            case RARE:      return 65.44;
             default:        return 0;
         }
     }
@@ -62,10 +62,19 @@ public class SummonSystem {
     private static Rarity rollRarity() {
         double roll = RANDOM.nextDouble() * 100;
         double total = 0;
-        for (Rarity r : Rarity.values()) {
+        Rarity[] order = {
+            Rarity.DIVINE,
+            Rarity.SECRET,
+            Rarity.MYTHIC,
+            Rarity.LEGENDARY,
+            Rarity.EPIC,
+            Rarity.RARE
+        };
+        for (Rarity r : order) {
             total += rate(r);
             if (roll < total) return r;
         }
         return Rarity.RARE;
     }
+
 }

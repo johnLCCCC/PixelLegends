@@ -29,6 +29,11 @@ import java.awt.LinearGradientPaint;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.RenderingHints;
 import data.Rarity;
+import java.awt.color.ColorSpace;
+import java.awt.image.ColorConvertOp;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.LookupOp;
+import java.awt.image.ByteLookupTable;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -266,7 +271,18 @@ public class BattlePanel extends JPanel {
     }
 
     private void drawScene(Graphics g) {
-        Graphics2D field = (Graphics2D) g.create();
+        // time stop: draw into a picture first so it can be turned gray
+        float gray = SpecialEffects.grayAmount(battle.getEffectCaster(), battle.getEffectAge());
+        BufferedImage picture = null;
+        Graphics2D field;
+
+        if (gray > 0) {
+            picture = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_RGB);
+            field = picture.createGraphics();
+            field.setFont(g.getFont());
+        } else {
+            field = (Graphics2D) g.create();
+        }
         field.translate(battle.getShake(), 0);
 
         if (background != null) {
@@ -287,18 +303,46 @@ public class BattlePanel extends JPanel {
         SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
         field.dispose();
 
+        if (picture != null) { // time stop: gray wave from Julius, only he keeps his color
+            Unit julius = battle.getEffectCaster();
+            int cx = julius.getX() + 30, cy = julius.getY() + 30;
+            int r = (int) (gray * 600); // grows, then shrinks back
+
+            BufferedImage grayPicture = new BufferedImage(getWidth(), getHeight(),
+                    BufferedImage.TYPE_BYTE_GRAY);
+            Graphics2D gp = grayPicture.createGraphics();
+            gp.drawImage(picture, 0, 0, null);
+            gp.dispose();
+
+            if (battle.getEffectAge() < 30) { // negative colors as the wave launches
+                byte[] flip = new byte[256];
+                for (int i = 0; i < 256; i++) flip[i] = (byte) (255 - i);
+                grayPicture = new LookupOp(new ByteLookupTable(0, flip), null)
+                    .filter(grayPicture, null);
+            }
+
+            g.drawImage(picture, 0, 0, null);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setClip(new Ellipse2D.Float(cx - r, cy - r, r * 2, r * 2));
+            g2.dispose();
+
+            SpecialEffects.drawWave(g, cx, cy, r, gray, battle.getEffectAge() >= 52);
+            SpecialEffects.drawTicking(g, cx, cy, battle.getEffectAge());
+            drawUnit(g, julius);
+        }
+
         drawHeader(g);
         drawTeamCards(g);
     }
 
     // short cut-in that replaces the banner, t counts 30 down to 0
-    private void drawCutIn(Graphics g, Unit u, Color color) {
+        private void drawCutIn(Graphics g, Unit u, Color color, boolean detailed) {
         int age = 30 - u.getSkillTimer();
         int w = getWidth();
         g.setColor(new Color(10, 5, 20));
         g.fillRect(0, 95, w, 260);
 
-        for (int i = 0; i < 22; i++) { // speed lines
+        for (int i = 0; detailed && i < 22; i++) { // speed lines
             int ly = 100 + (i * 47) % 248;
             int lx = w - (age * 55 + i * 131) % 900;
             g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 60 + i % 4 * 45));
@@ -334,30 +378,41 @@ public class BattlePanel extends JPanel {
             g.drawString(u.getName().toUpperCase(), 420, 190);
         }
 
-        if (age == 10 || u.getSkillTimer() <= 2) { // flash on the slam and the way out
+        if (detailed && (age == 10 || u.getSkillTimer() <= 2)) { // flash on the slam and the way out
             g.setColor(new Color(255, 255, 255, 140));
             g.fillRect(0, 0, w, getHeight());
         }
     }
 
     private void drawSpecialBanner(Graphics g, Unit u) {
-        if (u.getName().equals("Goku")) {
-            drawCutIn(g, u, new Color(40, 210, 255));
-            return;
-        }
-        if (u.getName().equals("Naruto")) {
-            drawCutIn(g, u, new Color(60, 170, 255));
-            return;
-        }
-        if (u.getName().equals("Sukuna")) {
-            drawCutIn(g, u, new Color(230, 20, 40));
-            return;
-        }
-        if (u.getName().equals("Gojo")) {
-            drawCutIn(g, u, new Color(200, 60, 255));
+        Rarity rarity = ((Hero) u).getRarity(); // only heroes get here
+
+        // Mythic, Secret and Divine: full cut-in
+        if (rarity == Rarity.MYTHIC || rarity == Rarity.SECRET || rarity == Rarity.DIVINE) {
+            Color color;
+            switch (u.getName()) {
+                case "Saitama": color = new Color(255, 220, 40); break;
+                case "Julius":  color = new Color(70, 200, 255); break;
+                case "Broly":   color = new Color(50, 255, 85); break;
+                case "Orihime": color = new Color(255, 195, 50); break;
+                case "Jinwoo":  color = new Color(145, 45, 255); break;
+                case "Goku":    color = new Color(40, 210, 255); break;
+                case "Naruto":  color = new Color(60, 170, 255); break;
+                case "Sukuna":  color = new Color(230, 20, 40); break;
+                case "Gojo":    color = new Color(200, 60, 255); break;
+                default:        color = u.getEffectColor(); // element color
+            }
+            drawCutIn(g, u, color, true);
             return;
         }
 
+        // Legendary: same length, less detail
+        if (rarity == Rarity.LEGENDARY) {
+            drawCutIn(g, u, u.getEffectColor(), false);
+            return;
+        }
+
+        // Epic and Rare: plain banner
         int t = u.getSkillTimer(); // counts 30 down to 0
         int w = getWidth();
         int x = 0;

@@ -28,7 +28,7 @@ public enum Skill {
         public void use(Unit user, List<? extends Unit> allies,
                         List<? extends Unit> foes, Unit target) {
             for (Unit a : allies) {
-                if (a.isAlive()) a.healPercent(15);
+                if (a.isAlive()) a.healPercent(30);
             }
         }
     },
