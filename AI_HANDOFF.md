@@ -67,7 +67,11 @@ Hard and Nightmare gems include the +25%. Phase 2 refills HP and adds 20% attack
 | Broly | Mythic | Gigantic Meteor | cut-in (green) | ground cracks, orb grows into a meteor, explosion, quake |
 | Saitama | Mythic | Serious Punch | flash step, then cut-in (gold) | silent pause, jab, shockwave, dust, flashes back |
 | Vegeta | Legendary | Final Flash | simple cut-in (yellow) | golden lightning, fast beam, shockwaves, shake |
+| Ichigo | Legendary | Getsuga Tensho | simple cut-in | growing red crescent, slash, shake |
+| Jotaro | Legendary | Ora Ora Rush | simple cut-in | Stand, punch barrage, giant fist, shake |
+| Queen | Legendary | Iron Guard | simple cut-in | hex shield drawn in code, particles, shake; heals and reflects |
 
+- Queen's shield is `drawQueenGuard` and `drawQueenParticles`. Keep `queen.png`: it isn't drawn, but the effect only registers if it loads.
 - Effects are in `ui/SpecialEffects.java`, sprites in `assets/effects/`. Cut-ins are `drawCutIn` in `ui/BattlePanel.java` and replace the banner.
 - Normal effects last 48 ticks and land at 32. Julius lasts 72 (24 frozen). Jinwoo and Orihime last 80 and land at 64.
 - Vegeta uses Goku's `drawBeam`. `release`, `cap` and `zoom` in `Effect` tune speed and sprite size.

@@ -93,6 +93,12 @@ public class SpecialEffects {
             {4, 84, 73, 106}, {4, 111, 122, 155},                     // one fist, barrage
             {2, 156, 145, 207}, {1, 209, 106, 245}                    // finisher, sparks
         });
+        add("Queen", "queen.png", Color.WHITE,
+            new Color(60, 255, 60), new Color(40, 220, 40), new int[][] {
+            {8, 0, 26, 10}, {7, 11, 26, 25}, {9, 25, 25, 43},         // rocks, ring forms
+            {9, 43, 25, 64},                                          // ring glows
+            {0, 64, 34, 84}, {4, 85, 27, 101}                         // flare, shatter
+        });
         // Divine and Secret: one picture each, animated in code, longer
         add("Broly", "broly.png", Color.WHITE,
             new Color(130, 255, 60), new Color(80, 230, 50), new int[][] {
@@ -232,6 +238,11 @@ public class SpecialEffects {
 
         if (caster.getName().equals("Jotaro")) {
             drawOraRush(g, fx, x, y, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Queen")) {
+            drawQueenGuard(g, caster, age);
             return;
         }
 
@@ -1224,6 +1235,137 @@ public class SpecialEffects {
         }
     }
 
+    // Queen: armor plates fly in, lock into a hex shield, flare, then break
+    private static void drawQueenGuard(Graphics g, Unit queen, int age) {
+        // drawn 3x smaller, then stretched, so it looks like pixel art
+        BufferedImage small = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = small.createGraphics();
+        int cx = (queen.getX() + 30) / 3;
+        int cy = (queen.getY() + 12) / 3;
+        Color lime = new Color(80, 255, 90);
+        Color pale = new Color(220, 255, 200);
+        int t = age - HIT; // below 0 = still building
+
+        // glowing circle on the floor
+        int floorW = Math.min(30, age * 2);
+        p.setColor(new Color(60, 230, 80, age < 42 ? 120 : 60));
+        p.fillOval(cx - floorW, cy + 13, floorW * 2, floorW / 2);
+
+        // armor plates spiral in toward him
+        if (age < 24) {
+            for (int i = 0; i < 10; i++) {
+                double a = i * Math.PI / 5 + age * 0.12;
+                int far = Math.max(24, 75 - age * 3);
+                int px = cx + (int) (Math.cos(a) * far);
+                int py = cy + (int) (Math.sin(a) * far * 0.8);
+                p.setColor(Color.BLACK);
+                p.fillRect(px - 3, py - 3, 7, 7);
+                p.setColor(new Color(70, 100, 115));
+                p.fillRect(px - 2, py - 2, 5, 5);
+                p.setColor(lime);
+                p.fillRect(px - 2, py - 2, 2, 2);
+            }
+        }
+
+        // the hex shield, built from the floor up
+        for (int row = -3; row <= 3; row++) {
+            for (int col = -3; col <= 3; col++) {
+                int hx = col * 11 + (row % 2 == 0 ? 0 : 5);
+                int hy = row * 9;
+                double edge = Math.hypot(hx / 29.0, hy / 30.0); // 0 = middle, 1 = rim
+                if (edge > 1.05 || age < 14 + (3 - row) * 2) continue;
+
+                int x = cx + hx, y = cy + hy;
+                if (t >= 10) { // breaking: pieces fly out and fade
+                    x += hx * (t - 10) / 7;
+                    y += hy * (t - 10) / 7 + (t - 10) * (t - 10) / 8;
+                }
+                int fade = t < 10 ? 255 : Math.max(0, 255 - (t - 10) * 42);
+
+                int[] xs = {x, x + 5, x + 5, x, x - 5, x - 5};
+                int[] ys = {y - 6, y - 3, y + 3, y + 6, y + 3, y - 3};
+
+                // a shine that sweeps upward, and a white flash on the hit
+                boolean shine = Math.abs(hy - (30 - age % 16 * 4)) < 5;
+                boolean flash = t >= 0 && t < 3;
+
+                // middle stays clear so Queen can be seen
+                int fill = flash ? 170 : (int) (edge * edge * 90) + (shine ? 60 : 0);
+                p.setColor(new Color(80, 255, 90, fill * fade / 255));
+                p.fillPolygon(xs, ys, 6);
+
+                int line = edge > 0.65 || shine || flash ? 230 : 70;
+                Color c = shine || flash ? pale : lime;
+                p.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), line * fade / 255));
+                p.drawPolygon(xs, ys, 6);
+            }
+        }
+
+        if (t >= 0 && t < 12) { // shockwave across the floor
+            int r = 20 + t * 8;
+            p.setColor(new Color(200, 255, 180, 255 - t * 20));
+            p.drawOval(cx - r, cy + 17 - r / 4, r * 2, r / 2);
+            p.drawOval(cx - r + 2, cy + 17 - r / 4 + 1, r * 2 - 4, r / 2 - 2);
+        }
+
+        drawQueenParticles(p, cx, cy, age);
+
+        p.dispose();
+        g.drawImage(small, 0, 0, 702, 450, null);
+
+        if (t >= 0 && t < 4) { // short green screen flash
+            g.setColor(new Color(120, 255, 120, 90 - t * 22));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    // Queen's add-ons, drawn on the same small picture (1 pixel = 3 on screen)
+    private static void drawQueenParticles(Graphics g, int cx, int cy, int age) {
+        Color lime = new Color(80, 255, 90);
+        int floor = cy + 18;
+        int t = age - HIT;
+
+        for (int i = 0; i < 22 && age >= 8 && age < 44; i++) { // embers floating up
+            int rise = (age * 2 + i * 17) % 55;
+            int size = rise < 25 ? 2 : 1;
+            g.setColor(i % 4 == 0 ? Color.WHITE : lime);
+            g.fillRect(cx - 32 + (i * 29) % 64, floor - rise, size, size);
+        }
+
+        if (age >= 14 && age < 28) { // dust kicked up as the shield locks in
+            int out = age - 14;
+            int size = Math.max(1, 6 - out / 3);
+            g.setColor(new Color(150, 170, 150, 200 - out * 13));
+            for (int i = 0; i < 4; i++) {
+                int far = 18 + out * 2 + i * 5;
+                g.fillRect(cx - far, floor - i % 2 * 3, size, size);
+                g.fillRect(cx + far, floor - i % 2 * 3, size, size);
+            }
+        }
+
+        if (t >= 0 && t < 12) { // sparks burst out and fall
+            for (int i = 0; i < 26; i++) {
+                double a = i * Math.PI / 13;
+                int far = 24 + t * (3 + i % 3);
+                int x = cx + (int) (Math.cos(a) * far);
+                int y = cy + (int) (Math.sin(a) * far) + t * t / 5;
+                g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? lime : new Color(240, 255, 90));
+                g.fillRect(x, y, t < 6 ? 3 : 2, t < 6 ? 3 : 2);
+            }
+        }
+
+        if (t >= 10) { // sharp shards as the shield breaks
+            int far = 22 + (t - 10) * 8;
+            g.setColor(new Color(180, 255, 170, Math.max(0, 255 - (t - 10) * 40)));
+            for (int i = 0; i < 14; i++) {
+                double a = i * Math.PI / 7 + 0.2;
+                int x = cx + (int) (Math.cos(a) * far);
+                int y = cy + (int) (Math.sin(a) * far) + (t - 10) * (t - 10) / 4;
+                g.fillPolygon(new int[]{x, x + 5, x + 1}, new int[]{y - 3, y, y + 4}, 3);
+            }
+        }
+    }
+
     // extra screen shake: a rumble while Broly charges, a hard quake on impact
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
@@ -1237,6 +1379,10 @@ public class SpecialEffects {
         }
         if (caster.getName().equals("Jotaro")) { // rattle during the rush, slam at the end
             int power = age >= 20 && age < HIT ? 3 : age >= HIT && age < HIT + 10 ? HIT + 11 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Queen")) { // rumble while building, slam on the hit
+            int power = age >= 14 && age < HIT ? 2 : age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
             return age % 2 == 0 ? power : -power;
         }
         if (!caster.getName().equals("Broly")) return 0;
