@@ -5,6 +5,17 @@ public class Warlord extends Enemy {
         super("Warlord", (int) (1400 * scale), (int) (30 * scale), 60, x, y);
     }
 
+    private boolean awakened;
+
+    public void awaken() {
+        awakened = true;
+        name = "WarlordPhase2"; // the sprite is loaded by name
+        hp = maxHp;             // full health again
+        attack = attack * 6 / 5; // 20% stronger
+    }
+
+    public boolean isAwakened() { return awakened; }
+
     @Override
     public int getSpriteHeight() { return 200; }
 

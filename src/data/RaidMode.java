@@ -4,9 +4,9 @@ import java.util.Random;
 
 public enum RaidMode {
     // label, PWR, min gems, max gems, gear chances (Iron to Celestial)
-    NORMAL("Normal", 4000, 450, 500, 70, 27.9, 2, 0.1, 0),
-    HARD("Hard", 8000, 700, 750, 60, 34.495, 5, 0.5, 0.005),
-    NIGHTMARE("Nightmare", 14000, 950, 1000, 50, 38.99, 10, 1, 0.01);
+    NORMAL("Normal", 4000, 2000, 2500, 70, 27.9, 2, 0.1, 0),
+    HARD("Hard", 8000, 3500, 4000, 60, 34.495, 5, 0.5, 0.005),
+    NIGHTMARE("Nightmare", 14000, 5500, 6000, 50, 38.99, 10, 1, 0.01);
 
     private static final Random RANDOM = new Random();
 

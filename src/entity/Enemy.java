@@ -9,6 +9,19 @@ public class Enemy extends Unit {
         super(name, hp, attack, cooldown, x, y);
     }
 
+    private int gems, gemTimer; // reward and how long "+gems" shows
+
+    public void reward(int amount) {
+        gems = amount;
+        gemTimer = 20;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (gemTimer > 0) gemTimer--;
+    }
+
     @Override
     public String getSpriteFolder() { return "assets/enemies/"; }
 
@@ -23,4 +36,7 @@ public class Enemy extends Unit {
 
     @Override
     public int damagePercent() { return 60; }
+
+    public int getGems() { return gems; }
+    public int getGemTimer() { return gemTimer; }
 }

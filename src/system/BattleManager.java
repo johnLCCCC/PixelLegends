@@ -37,6 +37,8 @@ public class BattleManager {
     private Unit caster, casterTarget; // a hero waiting for the banner to finish
     private static final int EFFECT_TICKS = 48; 
     private int effectTimer = -1;               // -1 = no effect playing
+    private int waveBonus = 0;
+    private int awakenTimer = 0;
 
     public BattleManager(PlayerData player) {
         this.player = player;
@@ -46,6 +48,11 @@ public class BattleManager {
 
     public void update() {
         if (shakeTimer > 0) shakeTimer--;
+        payKills();
+        if (awakenTimer > 0) { // battle pauses while he awakens
+            awakenTimer--;
+            return;
+        }
         for (Hero h : heroes) h.tick();
         for (Enemy e : enemies) e.tick();
 
@@ -89,7 +96,9 @@ public class BattleManager {
             if (raid != null) raidResult = "DEFEAT";
             else defeatTimer = 60;
         } else if (firstAlive(enemies) == null) {
-            if (raid != null) winRaid();
+            if (raid != null && raid != RaidMode.NORMAL
+                        && !((Warlord) enemies.get(0)).isAwakened()) awaken();
+                else if (raid != null) winRaid();
             else nextWave();
         } else {
             takeTurn();
@@ -171,6 +180,7 @@ public class BattleManager {
     private void winRaid() {
         raidResult = "VICTORY";
         rewardGems = raid.rollGems();
+        if (raid != RaidMode.NORMAL) rewardGems = rewardGems * 5 / 4; // two phases, +25%
         rewardGear = raid.rollGear();
         player.addGems(rewardGems);
         player.addGear(rewardGear, 1);
@@ -180,8 +190,8 @@ public class BattleManager {
     }
 
     private void nextWave() {
-        player.addGems(2 + wave / 5);
-        if (wave % 10 == 0) player.addGems(30);
+        waveBonus = 30 + wave * 3;
+        player.addGems(waveBonus);
         wave++;
         player.recordWave(wave);
         healHeroes();
@@ -220,6 +230,8 @@ public class BattleManager {
         raidResult = "";
         defeatTimer = 0;
         turnTimer = 30;
+        waveBonus = 0;
+        awakenTimer = 0;
         heroLine.clear();
         healHeroes();
         for (Hero h : heroes) h.resetMana();
@@ -239,11 +251,34 @@ public class BattleManager {
 
     private void restart() {
         wave = 1;
+        waveBonus = 0;
+        awakenTimer = 0;
         heroLine.clear();
         healHeroes();
         for (Hero h : heroes) h.resetMana();
         spawnWave();
     }
+
+    private void payKills() {
+        if (raid != null) return; // raids only pay when you win
+        for (Enemy e : enemies) {
+            if (e.isAlive() || e.getGems() > 0) continue; // already paid
+
+            e.reward(e instanceof Boss ? 300 : 60 + wave);
+            player.addGems(e.getGems());
+            turnTimer = Math.max(turnTimer, 25); // time to see the text
+        }
+    }
+
+    private void awaken() {
+        ((Warlord) enemies.get(0)).awaken();
+        for (Hero h : heroes) {
+            if (h.isAlive()) h.healPercent(30);
+        }
+        awakenTimer = 60; // about 2 seconds
+    }
+
+    public int getWaveBonus() { return waveBonus; }
 
     public int getRewardOre() { return rewardOre; }
     public List<Hero> getHeroes() { return heroes; }
@@ -257,9 +292,11 @@ public class BattleManager {
     public Unit getEffectCaster() { return effectTimer > 0 ? caster : null; }
     public Unit getEffectTarget() { return casterTarget; }
     public int getEffectAge() { return EFFECT_TICKS - effectTimer; }
+    public int getAwakenTimer() { return awakenTimer; }
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
+        if (awakenTimer > 40) return awakenTimer % 2 == 0 ? 5 : -5;
         if (shakeTimer == 0 || shakeTimer > 6) return 0; // waits for the hit to land
         return shakeTimer % 2 == 0 ? 5 : -5;
     }

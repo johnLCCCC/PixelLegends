@@ -23,6 +23,7 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import entity.Enemy;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -200,6 +201,7 @@ public class BattlePanel extends JPanel {
         if (special == null) {
             drawScene(g);
             drawWaveBanner(g);
+            drawAwakenBanner(g);
             return;
         }
 
@@ -230,6 +232,12 @@ public class BattlePanel extends JPanel {
         units.sort(Comparator.comparingInt(Unit::getDrawY));
         for (Unit u : units) drawUnit(field, u);
         for (Unit u : units) drawShot(field, u);
+        for (Enemy e : battle.getEnemies()) {
+            if (e.getGemTimer() == 0) continue;
+            field.setFont(new Font("Arial", Font.BOLD, 18));
+            field.setColor(Color.YELLOW);
+            field.drawString("+" + e.getGems(), e.getX(), e.getY() - 40 + e.getGemTimer());
+        }
         SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEnemies(), battle.getEffectAge());
         field.dispose();
 
@@ -514,10 +522,14 @@ public class BattlePanel extends JPanel {
         boolean boss = battle.getWave() % 10 == 0;
 
         g.setColor(boss ? new Color(120, 20, 30, 210) : new Color(30, 20, 60, 190));
-        g.fillRect(0, 145, getWidth(), 55);
+        g.fillRect(0, 145, getWidth(), 68);
 
         drawCentered(g, boss ? "BOSS WAVE!" : "WAVE " + battle.getWave(),
                 183, 30, new Color(255, 210, 80));
+
+        if (battle.getWaveBonus() > 0) {
+            drawCentered(g, "+" + battle.getWaveBonus() + " GEMS", 205, 14, Color.CYAN);
+        }        
     }
 
     // no team changes during a raid
@@ -525,5 +537,19 @@ public class BattlePanel extends JPanel {
         playButton.setEnabled(!inRaid);
         storageButton.setEnabled(!inRaid);
         leaveButton.setVisible(inRaid);
+    }
+
+    private void drawAwakenBanner(Graphics g) {
+        int t = battle.getAwakenTimer();
+        if (t == 0) return;
+
+        g.setColor(new Color(90, 10, 20, 220));
+        g.fillRect(0, 145, getWidth(), 55);
+        drawCentered(g, "THE WARLORD AWAKENS", 183, 30, new Color(255, 210, 80));
+
+        if (t > 52) { // white flash at the start
+            g.setColor(new Color(255, 255, 255, (t - 52) * 25));
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
     }
 }

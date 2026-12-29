@@ -58,7 +58,8 @@ public class SaveManager {
             return;
         }
 
-        player.addGems(Integer.parseInt(p.getProperty("gems", "0")));
+        // replace the starting gems instead of adding on top of them
+        player.addGems(Integer.parseInt(p.getProperty("gems", "0")) - player.getGems());
         player.addOre(Integer.parseInt(p.getProperty("ore", "0")));
         player.recordWave(Integer.parseInt(p.getProperty("bestWave", "1")));
 
