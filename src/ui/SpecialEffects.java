@@ -99,6 +99,11 @@ public class SpecialEffects {
             {9, 43, 25, 64},                                          // ring glows
             {0, 64, 34, 84}, {4, 85, 27, 101}                         // flare, shatter
         });
+        add("King", "king.png", Color.WHITE,
+            new Color(255, 120, 20), new Color(255, 100, 20), new int[][] {
+            {25, 0, 113, 36}, {24, 38, 115, 78}, {0, 77, 141, 123},    // smoke, swirl, phoenix
+            {3, 118, 118, 181}, {1, 177, 138, 217}, {3, 219, 139, 252} // dive, ring, embers
+        });
         // Divine and Secret: one picture each, animated in code, longer
         add("Broly", "broly.png", Color.WHITE,
             new Color(130, 255, 60), new Color(80, 230, 50), new int[][] {
@@ -121,6 +126,11 @@ public class SpecialEffects {
         // Itachi: 6 flame pictures (24x32 each) and 2 crows under them
         add("Itachi", "itachi.png", Color.WHITE,
                 new Color(230, 25, 45), new Color(230, 25, 45));
+
+        // Luffy: drawn fully in code
+        Effect luffy = new Effect();
+        luffy.main = new Color(255, 80, 110);
+        EFFECTS.put("Luffy", luffy);
 
         add("Jinwoo", "jinwoo.png", Color.WHITE,
                 new Color(150, 60, 255), new Color(150, 60, 255));
@@ -268,6 +278,16 @@ public class SpecialEffects {
 
         if (caster.getName().equals("Itachi")) {
             drawAmaterasu(g, fx, x, y, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Luffy")) {
+            drawSecondGear(g, caster, age);
+            return;
+        }
+
+        if (caster.getName().equals("King")) {
+            drawDragon(g, fx, caster, enemies.get(0), age);
             return;
         }
 
@@ -937,6 +957,124 @@ public class SpecialEffects {
     }
 
     // draws one frame centered on (cx, cy), hit frames are bigger
+    private static final Image KING = SpriteLoader.load("assets/heroes/King.png");
+
+    // King: Lunarian flame wings burst out, then he sends a fire dragon at one enemy
+    private static void drawDragon(Graphics g, Effect fx, Unit king, Unit target, int age) {
+        int kx = king.getX() + 30, ky = king.getY() + 15; // middle of King
+        int tx = target.getX() + 30;
+        int ty = target.getY() + 60 - target.getSpriteHeight() / 2;
+
+        // signature hit: orange screen, black shapes
+        if (age >= HIT && age < HIT + 4) {
+            g.setColor(age < HIT + 1 ? Color.WHITE : new Color(255, 120, 20));
+            g.fillRect(-20, 0, 740, 450);
+            drawFrame(g, fx, 4, tx, ty + 10);
+            drawSilhouette(g, KING, king);
+            drawSilhouette(g, SpriteLoader.load(target.getSpriteFolder() + target.getName() + ".png"), target);
+            return;
+        }
+
+        g.setColor(new Color(60, 0, 0, 90)); // red heat over the dark
+        g.fillRect(-20, 0, 740, 450);
+        for (int i = 0; i < 40; i++) { // pointed flames along the bottom
+            int tall = 25 + (i * 29 % 40) + (int) (Math.sin(age * 0.7 + i * 2.3) * 14);
+            drawFlame(g, i * 19, 452, 30, tall, new Color(190, 30, 0, 170));
+            drawFlame(g, i * 19 + 5, 452, 18, tall * 2 / 3, new Color(255, 120, 0, 200));
+            drawFlame(g, i * 19 + 9, 452, 8, tall / 3, new Color(255, 220, 70, 220));
+        }
+
+        // wings burst out from tick 6, fold away after the hit
+        double open = Math.max(0, Math.min(1, (age - 5) / 6.0));
+        if (age > 40) open *= (48 - age) / 8.0;
+        if (open > 0) {
+            drawWing(g, kx - 8, ky - 8, -1, open, age);
+            drawWing(g, kx + 2, ky - 8, 1, open * 0.75, age); // front wing is smaller
+        } else if (age < 6) {
+            drawCharge(g, fx, kx, ky, age);
+        }
+        if (age >= 6 && age < 14) { // shockwave ring as the wings open
+            int r = (age - 5) * 22;
+            g.setColor(new Color(255, 170, 40, 230 - (age - 6) * 28));
+            for (int i = 0; i < 4; i++) g.drawOval(kx - r - i, ky - r / 2 - i, (r + i) * 2, r + i * 2);
+        }
+
+        // redraw King in front of his wings
+        int h = king.getSpriteHeight();
+        int w = KING.getWidth(null) * h / KING.getHeight(null);
+        g.drawImage(KING, kx - w / 2, king.getY() + 60 - h, w, h, null);
+
+        if (age >= 14 && age < 22) { // dragon rises
+            drawFrame(g, fx, 2, kx + 30, ky - 70 - (age - 14) * 5);
+        } else if (age >= 22 && age < HIT) { // dive, with two faded copies
+            double done = (age - 22) / (double) (HIT - 22);
+            for (int back = 2; back >= 0; back--) {
+                double at = Math.max(0, done - back * 0.15);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - back * 0.35f));
+                drawFrame(g2, fx, 3, kx + 30 + (int) ((tx - kx - 30) * at),
+                        ky - 105 + (int) ((ty - ky + 105) * at));
+                g2.dispose();
+            }
+        } else if (age >= HIT) { // explosion, then embers
+            drawImpact(g, fx, Collections.singletonList(target), age - HIT);
+            drawFrame(g, fx, age < HIT + 9 ? 4 : 5, tx, ty + 10);
+        }
+
+        for (int i = 0; i < 45; i++) { // embers floating up the whole screen
+            int x = (i * 97 + age * (i % 3 - 1) * 3 + 700) % 700;
+            int y = 440 - (i * 53 + age * (5 + i % 4 * 2)) % 420;
+            int size = 2 + i % 4;
+            drawBlock(g, x, y, size, size, i % 3 == 0 ? new Color(255, 230, 90) : new Color(255, 100, 20));
+        }
+    }
+
+    // one wing: feathers of square flames, side -1 = left, 1 = right
+    private static void drawWing(Graphics g, int x, int y, int side, double open, int age) {
+        Color[] colors = {new Color(150, 10, 0), new Color(255, 90, 0), new Color(255, 220, 70)};
+        for (int layer = 0; layer < 3; layer++) { // dark outside, bright inside
+            for (int f = 0; f < 6; f++) {
+                double length = (135 - f * 15) * open * (1 - layer * 0.2);
+                for (int i = 0; i <= 12; i++) {
+                    double p = i / 12.0;
+                    double flicker = Math.sin(age * 0.9 + i * 0.8 + f) * 5 * p;
+                    int px = x + side * (int) (p * length);
+                    int py = y + (int) ((-75 + f * 24) * open * p - Math.sin(p * Math.PI) * 25 * open + flicker);
+                    int size = (int) ((24 - layer * 7) * (1 - p)) + 3;
+                    drawBlock(g, px, py, size, size, colors[layer]);
+                }
+            }
+        }
+    }
+
+    private static void drawBlock(Graphics g, int cx, int cy, int w, int h, Color color) {
+        g.setColor(color);
+        g.fillRect(cx - w / 2, cy - h / 2, w, h);
+    }
+
+    // a flame made of stacked blocks, narrower toward the tip, leaning as it rises
+    private static void drawFlame(Graphics g, int x, int base, int width, int tall, Color color) {
+        g.setColor(color);
+        for (int up = 0; up < tall; up += 5) {
+            int w = width * (tall - up) / tall;
+            g.fillRect(x - w / 2 + up / 6, base - up - 5, w, 5);
+        }
+    }
+
+    private static void drawSilhouette(Graphics g, Image img, Unit u) {
+        if (img == null) return;
+        int h = u.getSpriteHeight();
+        int w = img.getWidth(null) * h / img.getHeight(null);
+        BufferedImage black = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D b = black.createGraphics();
+        b.drawImage(img, 0, 0, w, h, null);
+        b.setComposite(AlphaComposite.SrcIn);
+        b.setColor(Color.BLACK);
+        b.fillRect(0, 0, w, h);
+        b.dispose();
+        g.drawImage(black, u.getX() + 30 - w / 2, u.getY() + 60 - h, null);
+    }
+
     private static void drawFrame(Graphics g, Effect fx, int frame, int cx, int cy) {
         int[] f = fx.frames[frame];
         double scale = (frame >= 4 ? 2.5 : 2) * fx.zoom;
@@ -1702,6 +1840,92 @@ public class SpecialEffects {
         g2.dispose();
     }
 
+    private static final Image HEATED = tint(SpriteLoader.load("assets/heroes/Luffy.png"),
+            new Color(255, 70, 100, 150));
+
+    // Luffy: his body heats up pink, steam pours off, then a shockwave
+    private static void drawSecondGear(Graphics g, Unit luffy, int age) {
+        int x = luffy.getX() + 30;
+        int floor = luffy.getY() + 60;
+        int t = age - HIT; // below 0 = still pumping
+
+        // drawn 3x smaller, then stretched, so it looks like pixel art
+        BufferedImage small = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = small.createGraphics();
+        int cx = x / 3, fy = floor / 3;
+
+        int wide = Math.min(30, age * 2); // hot glow on the floor
+        p.setColor(new Color(255, 70, 100, t < 10 ? 120 : 50));
+        p.fillOval(cx - wide, fy - wide / 4, wide * 2, wide / 2);
+
+        if (age >= 4 && t < 0) { // pumping: rings squeeze up his legs, faster and faster
+            int beat = (age * age / 12) % 8;
+            p.setColor(new Color(255, 130, 150, 220));
+            p.drawOval(cx - 18 + beat, fy - 4 - beat * 3, 36 - beat * 2, 8);
+        }
+
+        p.dispose();
+        g.drawImage(small, 0, 0, 702, 450, null);
+
+        // his own sprite in pink, beating like a heart
+        if (HEATED != null && age >= 6 && age < 44) {
+            int h = 90, w = HEATED.getWidth(null) * h / HEATED.getHeight(null);
+            float alpha = t >= 0 ? Math.max(0f, 1f - t / 12f)
+                    : Math.min(1f, (age - 5) / 16f) * (age % 6 < 3 ? 1f : 0.6f);
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            g2.drawImage(HEATED, x - w / 2, floor - h, w, h, null);
+            g2.dispose();
+        }
+
+        // steam puffs rising from his sides and shoulders
+        for (int i = 0; i < 16 && age >= 10; i++) {
+            int rise = (age * 4 + i * 29) % 100;
+            int side = i % 2 == 0 ? -1 : 1;
+            int px = x + side * (20 + i % 4 * 7 + rise / 6);
+            int py = floor - 20 - rise;
+            int fade = (100 - rise) * 2 * (t < 8 ? 100 : Math.max(0, 100 - (t - 8) * 12)) / 100;
+            drawPuff(g, px, py, 6 + rise / 12, Math.min(200, fade));
+        }
+
+        if (t < 0) return;
+
+        if (t < 12) {
+            for (int i = 0; i < 10; i++) { // big steam blast outward
+                double a = i * Math.PI / 5;
+                int far = 30 + t * 9;
+                drawPuff(g, x + (int) (Math.cos(a) * far), floor - 45 + (int) (Math.sin(a) * far * 0.7),
+                        16 - t, 220 - t * 17);
+            }
+            g.setColor(new Color(255, 200, 210, 230 - t * 19)); // shockwave on the floor
+            int r = 30 + t * 22;
+            for (int thick = 0; thick < 5; thick++) {
+                g.drawOval(x - r - thick, floor - r / 4 - thick, (r + thick) * 2, r / 2 + thick * 2);
+            }
+        }
+
+        g.setColor(new Color(255, 90, 120)); // speed lines shooting up
+        for (int i = 0; i < 8 && t < 14; i++) {
+            int py = floor - (t * 16 + i * 31) % 130;
+            g.fillRect(x - 46 + i * 13, py, 3, 18);
+        }
+
+        if (t < 4) { // short pink screen flash
+            g.setColor(new Color(255, 120, 150, 110 - t * 25));
+            g.fillRect(-10, 0, 720, 450);
+        }
+    }
+
+    // a blocky cloud of steam
+    private static void drawPuff(Graphics g, int x, int y, int r, int alpha) {
+        if (r <= 0 || alpha <= 0) return;
+        g.setColor(new Color(255, 205, 215, alpha));
+        g.fillRect(x - r, y - r / 2, r * 2, r);
+        g.fillRect(x - r / 2, y - r, r, r * 2);
+        g.setColor(new Color(255, 255, 255, alpha));
+        g.fillRect(x - r / 2, y - r / 2, r, r);
+    }
+
     // extra screen shake: a rumble while Broly charges, a hard quake on impact
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
@@ -1717,6 +1941,11 @@ public class SpecialEffects {
             int power = age >= 20 && age < HIT ? 3 : age >= HIT && age < HIT + 10 ? HIT + 11 - age : 0;
             return age % 2 == 0 ? power : -power;
         }
+        if (caster.getName().equals("King")) { // slam on the dive
+            int power = age >= HIT && age < HIT + 12 ? HIT + 14 - age
+                    : age >= 6 && age < 14 ? 14 - age : age >= 22 && age < HIT ? 2 : 0;
+            return age % 2 == 0 ? power : -power;
+        }
         if (caster.getName().equals("Queen")) { // rumble while building, slam on the hit
             int power = age >= 14 && age < HIT ? 2 : age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
             return age % 2 == 0 ? power : -power;
@@ -1727,6 +1956,10 @@ public class SpecialEffects {
         }
         if (caster.getName().equals("Itachi")) { // slam when the flames flare
             int power = age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
+            return age % 2 == 0 ? power : -power;
+        }
+        if (caster.getName().equals("Luffy")) { // tremble while pumping, jolt on the hit
+            int power = age >= 16 && age < HIT ? 2 : age >= HIT && age < HIT + 10 ? HIT + 10 - age : 0;
             return age % 2 == 0 ? power : -power;
         }
         if (!caster.getName().equals("Broly")) return 0;

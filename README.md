@@ -23,7 +23,8 @@ assets/
   heroes/       <hero name>.png
   enemies/      Enemy.png, Boss.png, Warlord.png, WarlordPhase2.png
   effects/      gojo, naruto, sukuna, goku, julius, broly, saitama, vegeta,
-                jinwoo, orihime, sukunaSpecial2 (.png)
+                jinwoo, orihime, sukunaSpecial2, ichigo, jotaro, queen,
+                makima, itachi, itachiEye (.png)
   gear/         IRON.png, STEEL.png, DRAGON_ARMOR.png, ONI_BLADE.png, CELESTIAL_RELIC.png
   backgrounds/  battle.png
 saves/          save.properties (created automatically)
@@ -36,7 +37,8 @@ saves/          save.properties (created automatically)
 - Storage: heroes, team swap, upgrades, gear
 - Gear: two slots, levels, tier rerolls, salvage
 - Raids: one boss, three difficulties, second phase on Hard and Nightmare
-- Animated specials for Gojo, Naruto, Sukuna, Goku, Julius, Broly, Saitama, Vegeta, Jinwoo and Orihime
+- Animated specials for Gojo, Naruto, Sukuna, Goku, Julius, Broly, Saitama, Vegeta, Jinwoo, Orihime, Ichigo,
+  Jotaro, Queen, Makima, Itachi and Luffy
 - Special intros: cut-ins for Legendary and up, cutscenes for Orihime and Jinwoo, Saitama flash step
 - Animated wave and boss banners
 

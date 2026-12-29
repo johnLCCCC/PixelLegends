@@ -13,6 +13,7 @@ Java Swing idle auto-battler (VS Code, no libraries). Window is fixed at 700x450
 - Give the full file when edits get confusing, and don't leave out lines
 - Keep replies short and relevant
 - For effects, show a preview picture when possible
+- For specials: draw it in code first. If I don't like it, we make a sprite sheet and build around it
 
 ## Design
 - `GameFrame` loads and saves, `BattlePanel` draws and holds popups, `BattleManager` runs turns
@@ -69,9 +70,12 @@ Hard and Nightmare gems include the +25%. Phase 2 refills HP and adds 20% attack
 | Vegeta | Legendary | Final Flash | simple cut-in (yellow) | golden lightning, fast beam, shockwaves, shake |
 | Ichigo | Legendary | Getsuga Tensho | simple cut-in | growing red crescent, slash, shake |
 | Jotaro | Legendary | Ora Ora Rush | simple cut-in | Stand, punch barrage, giant fist, shake |
-| Queen | Legendary | Iron Guard | simple cut-in | hex shield drawn in code, particles, shake; heals and reflects |
+| Queen | Legendary | Iron Guard | simple cut-in | hex shield, particles, shake; heal and reflect |
+| Makima | Legendary | Contract of Control | simple cut-in, then eye close-up | chains to the whole team, rings, heal bursts |
+| Itachi | Legendary | Amaterasu | simple cut-in, then crows and eye | red dim, activation rings, black flames on all enemies |
+| Luffy | Legendary | Gear Second | simple cut-in | pink body glow, steam, shockwave, shake; heal and reflect |
+| King | Legendary | Imperial Flame Dragon | simple cut-in | flame wings, fire dragon dives on one enemy, orange silhouette hit, shake |
 
-- Queen's shield is `drawQueenGuard` and `drawQueenParticles`. Keep `queen.png`: it isn't drawn, but the effect only registers if it loads.
 - Effects are in `ui/SpecialEffects.java`, sprites in `assets/effects/`. Cut-ins are `drawCutIn` in `ui/BattlePanel.java` and replace the banner.
 - Normal effects last 48 ticks and land at 32. Julius lasts 72 (24 frozen). Jinwoo and Orihime last 80 and land at 64.
 - Vegeta uses Goku's `drawBeam`. `release`, `cap` and `zoom` in `Effect` tune speed and sprite size.
@@ -81,7 +85,12 @@ Hard and Nightmare gems include the +25%. Phase 2 refills HP and adds 20% attack
 - Keep `jinwoo.png` and `orihime.png`: the effect is only registered if its file loads.
 - Jinwoo uses one knight sprite on purpose. Extra generated sprites did not match.
 - Names are in `Hero.getSpecialName()`. Targets are in `BattleManager.getEffectTargets()`.
-- All sheets except Gojo, Jinwoo and Orihime use frame positions written in the code, so a new sheet needs new positions.
+- All sheets except Gojo, Jinwoo, Orihime and Itachi use frame positions written in the code, so a new sheet needs new positions. Itachi's are in his drawing methods (flames 24x32, crows 16x12).
+- Queen: `drawQueenGuard`, `drawQueenParticles`. `queen.png` isn't drawn, but the effect only registers if it loads.
+- Makima: `drawContract`, `drawContractSprites`, `drawChain`, `drawEyes`. Sheet is `assets/effects/makima.png`; chains are code.
+- Itachi: `drawAmaterasu`, `drawCrows`, `drawActivation`, `drawFlameEye`. `itachiEye.png` is optional; without it a code-drawn flame eye shows.
+- Luffy: `drawSecondGear`, `drawPuff`. All code, no sheet.
+- King: `drawDragon`, `drawWing`, `drawFlame`, `drawSilhouette`. Sheet is `assets/effects/king.png`; wings are code.
 - Style: pixel look (blocky shapes, solid colors). Intro strength goes Mythic < Secret < Divine.
 
 ## Status
@@ -89,9 +98,12 @@ Hard and Nightmare gems include the +25%. Phase 2 refills HP and adds 20% attack
 
 **To test:** Saitama's flash step and Serious Punch (compiled and checked as still frames only).
 
+**Not yet confirmed in game:** Itachi (latest crows, rings and eye), Makima with her new sheet, Luffy, King.
+
 **Known issues:**
+- Makima's chains and rings look crowded. Offered fix: thinner chains, smaller rings around the waist.
 - `Denji.png` and `KAIDO.png` exist but those heroes are not in `HeroPool`.
 
-**Next:** balance raid PWR and boss damage, then more hero specials.
+**Next:** test the items above, then balance raid PWR and boss damage.
 
 **Later:** story mode, second raid boss, pets and shop, original characters before sharing, bigger window.

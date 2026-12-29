@@ -13,17 +13,19 @@
 - New Jinwoo effect (pixel explosion) and Orihime dome
 - Julius, Broly, Vegeta and Saitama specials
 - Saitama flash step
+- Ichigo, Jotaro, Queen, Makima, Itachi and Luffy specials
 - New wave banner
 - Orihime base stats
 
 ## Test next
-1. Saitama flash step and Serious Punch
-2. All special cut-ins
-3. A fresh start (back up, then delete `saves/save.properties`)
+1. Itachi, Makima and Luffy specials
+2. Saitama flash step and Serious Punch
+3. All special cut-ins
+4. A fresh start (back up, then delete `saves/save.properties`)
 
 ## Next
-1. Balance raid PWR and boss damage
-2. More hero specials
+1. King's special
+2. Balance raid PWR and boss damage
 
 ## Later
 - Story mode
