@@ -1,6 +1,7 @@
 package ui;
 
 import data.PlayerData;
+import data.Rarity;
 import entity.Hero;
 import entity.Unit;
 import java.awt.Color;
@@ -24,6 +25,10 @@ import java.awt.BasicStroke;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import entity.Enemy;
+import java.awt.LinearGradientPaint;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.RenderingHints;
+import data.Rarity;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -217,6 +222,47 @@ public class BattlePanel extends JPanel {
         g.setColor(new Color(0, 0, 0, 120)); // darken
         g.fillRect(0, 0, getWidth(), getHeight());
         drawSpecialBanner(g, special);
+    }
+
+    private void drawRGBBorder(Graphics g, int x, int y, int width, int height) {
+        Graphics2D g2 = (Graphics2D) g.create();
+
+        g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+        );
+
+        float phase = (System.currentTimeMillis() % 4000) / 4000f;
+
+        Color[] colors = new Color[7];
+
+        for (int i = 0; i < colors.length; i++) {
+            float hue = (phase + i / 7f) % 1f;
+            colors[i] = Color.getHSBColor(hue, 1f, 1f);
+        }
+
+        float[] fractions = {
+            0f, 0.16f, 0.33f, 0.50f, 0.66f, 0.83f, 1f
+        };
+
+        g2.setStroke(new BasicStroke(
+                2f,
+                BasicStroke.CAP_ROUND,
+                BasicStroke.JOIN_ROUND
+        ));
+
+        g2.setPaint(new LinearGradientPaint(
+                x, y, x + width, y + height,
+                fractions, colors
+        ));
+
+        g2.draw(new RoundRectangle2D.Float(
+                x + 2, y + 2,
+                width - 5, height - 5,
+                14, 14
+        ));
+
+        g2.dispose();
     }
 
     private void drawScene(Graphics g) {
@@ -469,13 +515,24 @@ public class BattlePanel extends JPanel {
     private void drawTeamCards(Graphics g) {
         int x = 90;
         for (Hero h : battle.getHeroes()) {
-            g.setColor(new Color(60, 50, 110));
-            g.fillRect(x, 378, 125, 66);
-            g.setColor(h.getRarity().color);
-            g.drawRect(x, 378, 125, 66);
-            g.drawRect(x + 1, 379, 123, 64);
-            g.drawRect(x + 2, 380, 121, 62); // 3px thick
+        // Rounded card background for all heroes
+        g.setColor(new Color(60, 50, 110));
+        g.fillRoundRect(x, 378, 125, 66, 14, 14);
 
+        // Border based on rarity
+        if (h.getRarity() == Rarity.DIVINE) {
+            drawRGBBorder(g, x, 378, 125, 66);
+
+        } else if (h.getRarity() == Rarity.SECRET) {
+            SecretBorder.draw(g, x, 378, 125, 66);
+
+        } else {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setColor(h.getRarity().color);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawRoundRect(x + 1, 379, 123, 64, 14, 14);
+            g2.dispose();
+        }
             Image img = sprite(h);
             if (img != null) {
                 int w = img.getWidth(null);

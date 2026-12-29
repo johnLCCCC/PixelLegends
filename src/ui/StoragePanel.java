@@ -1,12 +1,14 @@
 package ui;
 
 import data.PlayerData;
+import data.Rarity;
 import entity.Hero;
 import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.*;
 import util.SpriteLoader;
+import data.Rarity;
 
 public class StoragePanel extends JPanel {
     private static final Color BG = new Color(40, 32, 80);
@@ -91,7 +93,7 @@ public class StoragePanel extends JPanel {
         sorted.sort((a, b) -> b.getRarity().compareTo(a.getRarity()));
 
         JPanel grid = new JPanel(new GridLayout(0, 5, 5, 5)); // 5 per row
-        grid.setBackground(BG);
+        grid.setOpaque(false);
         for (Hero h : sorted) {
             JButton card = heroCard(h, 36);
             card.setText("<html><center>" + h.getName() + "<br>Lv." + h.getLevel()
@@ -104,20 +106,23 @@ public class StoragePanel extends JPanel {
 
         // FlowLayout stops the cards from stretching
         JPanel gridHolder = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
-        gridHolder.setBackground(BG);
+        gridHolder.setOpaque(false);
         gridHolder.add(grid);
 
         JPanel left = new JPanel(new BorderLayout(0, 8));
         left.setOpaque(false);
         left.add(team, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(gridHolder);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setBorder(null);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
         scroll.getVerticalScrollBar().setUnitIncrement(16); // smoother scrolling
         left.add(scroll, BorderLayout.CENTER);
 
         details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
-        details.setBackground(BOX);
+        details.setBackground(BG); // Changed from BOX to match GearPanel's info box shade
         details.setPreferredSize(new Dimension(200, 0));
         showHero(player.getHeroes().get(0));
 
@@ -134,7 +139,24 @@ public class StoragePanel extends JPanel {
         card.setHorizontalTextPosition(SwingConstants.CENTER);
         card.setVerticalTextPosition(SwingConstants.BOTTOM);
         card.setMargin(new Insets(2, 2, 2, 2));
-        card.setBorder(BorderFactory.createLineBorder(h.getRarity().color, 3));
+        card.setContentAreaFilled(false);
+        card.setOpaque(false);
+        card.setBorderPainted(false);
+
+        if (h.getRarity() == Rarity.DIVINE) {
+            card.setBorder(new DivineBorder(card));
+
+        } else if (h.getRarity() == Rarity.SECRET) {
+            card.setBorder(new SecretBorder(card));
+
+        } else {
+            card.setBorder(new RoundedBorder(
+                    h.getRarity().color, 3, 15
+            ));
+        }
+
+        card.setBorderPainted(true);
+
         card.addActionListener(e -> showHero(h));
         return card;
     }
@@ -142,6 +164,10 @@ public class StoragePanel extends JPanel {
     private void showHero(Hero h) {
         selected = h;
         details.removeAll();
+        details.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(h.getRarity().color, 3),
+                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+
         JLabel portrait = label("", 12);
         portrait.setIcon(icon(h, 70));
 

@@ -42,7 +42,6 @@ public class SummonPanel extends JPanel {
     public SummonPanel(PlayerData player) {
         this.player = player;
         setLayout(new BorderLayout(0, 4));
-        setBorder(BorderFactory.createLineBorder(new Color(215, 175, 55), 3));
         clearTimer.setRepeats(false);
 
         JPanel header = new JPanel(new BorderLayout());
@@ -137,7 +136,7 @@ public class SummonPanel extends JPanel {
         banner.setOpaque(false);
         banner.add(text("FEATURED MYTHICS", 18, Rarity.MYTHIC.color), BorderLayout.NORTH);
         banner.add(row, BorderLayout.CENTER);
-        banner.add(text("Divine" + SummonSystem.rate(Rarity.DIVINE) + "%   |   Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
+        banner.add(text("Divine" + SummonSystem.rate(Rarity.DIVINE) + "%  | Secret " + SummonSystem.rate(Rarity.SECRET) + "%   |   Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
                 + SummonSystem.rate(Rarity.LEGENDARY) + "%", 13, Color.WHITE),
                 BorderLayout.SOUTH);
         setContent(banner);
@@ -197,30 +196,51 @@ public class SummonPanel extends JPanel {
     }
 
     private JLabel bigCard(Hero h, String title, String note) {
-        JLabel card = card("<html><center>" + title + "<br>" + note + "</center></html>",
-                faceIcon(h.getName(), 120, false), 13, h.getRarity().color);
+        JLabel card = card(
+                "<html><center>" + title + "<br>" + note + "</center></html>",
+                faceIcon(h.getName(), 120, false),
+                13,
+                h.getRarity().color,
+                h.getRarity() == Rarity.DIVINE
+        );
+
         card.setPreferredSize(new Dimension(160, 190));
         return card;
     }
 
     private JLabel smallCard(Hero h, String title, String note) {
-        JLabel card = card("<html><center>" + title + "<br>" + note + "</center></html>",
-                faceIcon(h.getName(), 30, false), 10, h.getRarity().color);
+        JLabel card = card(
+                "<html><center>" + title + "<br>" + note + "</center></html>",
+                faceIcon(h.getName(), 30, false),
+                10,
+                h.getRarity().color,
+                h.getRarity() == Rarity.DIVINE
+        );
+
         card.setIconTextGap(1);
         card.setPreferredSize(new Dimension(98, 62));
         return card;
     }
 
-    private JLabel card(String title, ImageIcon icon, int size, Color border) {
+
+    private JLabel card(String title, ImageIcon icon, int size,
+                        Color border, boolean divine) {
+
         JLabel card = text(title, size, Color.WHITE);
         card.setIcon(icon);
-        card.setOpaque(true);
-        card.setBackground(BOX);
+        card.setOpaque(false);
         card.setHorizontalTextPosition(SwingConstants.CENTER);
         card.setVerticalTextPosition(SwingConstants.BOTTOM);
-        card.setBorder(BorderFactory.createLineBorder(border, 3));
+
+        if (divine) {
+            card.setBorder(new DivineBorder(card));
+        } else {
+            card.setBorder(new RoundedBorder(border, 3, 15));
+        }
+
         return card;
     }
+
 
     private void openPool() {
         clearTimer.stop();
@@ -238,7 +258,7 @@ public class SummonPanel extends JPanel {
 
     private void fillPool() {
         pool.removeAll();
-        Rarity[] order = {Rarity.DIVINE, Rarity.MYTHIC, Rarity.LEGENDARY, Rarity.EPIC, Rarity.RARE};
+        Rarity[] order = {Rarity.DIVINE, Rarity.SECRET, Rarity.MYTHIC, Rarity.LEGENDARY, Rarity.EPIC, Rarity.RARE};
 
         for (Rarity r : order) {
             JLabel title = text(r + "  " + SummonSystem.rate(r) + "%", 15, r.color);
@@ -250,8 +270,17 @@ public class SummonPanel extends JPanel {
             grid.setBackground(BG);
             for (String name : HeroPool.names(r)) {
                 boolean owned = player.find(name) != null;
-                JLabel item = card(owned ? name + " \u2713" : name,
-                        faceIcon(name, 64, !owned), 11, r.color);
+                JLabel item = card(
+                    owned ? name + " ✓" : name,
+                    faceIcon(name, 64, !owned),
+                    11,
+                    r.color,
+                    r == Rarity.DIVINE
+                );
+
+                if (r == Rarity.SECRET) {
+                    item.setBorder(new SecretBorder(item));
+                }
                 if (!owned) item.setForeground(Color.GRAY);
                 item.setPreferredSize(new Dimension(92, 92));
                 grid.add(item);

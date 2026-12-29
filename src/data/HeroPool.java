@@ -14,6 +14,8 @@ public class HeroPool {
     static {
         add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");  
 
+        add("Orihime", Rarity.SECRET, "Healer", "Light"); 
+
         add("Julius", Rarity.MYTHIC, "Ranged", "Light");    
         add("Goku", Rarity.MYTHIC, "Ranged", "Light");
         add("Saitama", Rarity.MYTHIC, "Fighter", "Light");

@@ -37,6 +37,7 @@ public class SummonSystem {
         int refund;
         switch (owned.getRarity()) {
             case DIVINE:    refund = 1000; break;
+            case SECRET:    refund = 500; break;
             case MYTHIC:    refund = 100; break;
             case LEGENDARY: refund = 25;  break;
             case EPIC:      refund = 10;  break;
@@ -48,11 +49,12 @@ public class SummonSystem {
 
     public static double rate(Rarity r) {
         switch (r) {
-            case DIVINE:    return 0.001;
-            case MYTHIC:    return 0.5;
+            case DIVINE:    return 0.01;
+            case SECRET:    return 0.49;
+            case MYTHIC:    return 1.5;
             case LEGENDARY: return 5;
             case EPIC:      return 28;
-            case RARE:      return 66.5;
+            case RARE:      return 65;
             default:        return 0;
         }
     }
