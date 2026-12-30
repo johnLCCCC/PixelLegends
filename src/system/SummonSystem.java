@@ -51,15 +51,16 @@ public class SummonSystem {
         switch (r) {
             case DIVINE:    return 0.01;
             case SECRET:    return 0.05;
-            case MYTHIC:    return 0.50;
-            case LEGENDARY: return 4.00;
-            case EPIC:      return 30.00;
-            case RARE:      return 65.44;
+            case MYTHIC:    return 0.10;
+            case LEGENDARY: return 1.00;
+            case EPIC:      return 32.00;
+            case RARE:      return 66.84;
             default:        return 0;
         }
     }
 
     private static Rarity rollRarity() {
+        if (true) return Rarity.DIVINE;
         double roll = RANDOM.nextDouble() * 100;
         double total = 0;
         Rarity[] order = {

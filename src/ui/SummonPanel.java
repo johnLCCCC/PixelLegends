@@ -10,9 +10,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import javax.swing.*;
 import system.SummonSystem;
@@ -20,7 +20,6 @@ import util.SpriteLoader;
 
 public class SummonPanel extends JPanel {
     private static final Color BG = new Color(40, 32, 80);
-    private static final Color BOX = new Color(60, 50, 110);
     private static final Color GOLD = new Color(255, 210, 80);
 
     private final PlayerData player;
@@ -38,6 +37,7 @@ public class SummonPanel extends JPanel {
     private final Timer clearTimer = new Timer(4000, e -> showBanner());
     private boolean bannerShown = true;
     private int featured = 0;
+    private final SummonCutscene cutscene = new SummonCutscene();
 
     public SummonPanel(PlayerData player) {
         this.player = player;
@@ -136,13 +136,14 @@ public class SummonPanel extends JPanel {
         banner.setOpaque(false);
         banner.add(text("FEATURED MYTHICS", 18, Rarity.MYTHIC.color), BorderLayout.NORTH);
         banner.add(row, BorderLayout.CENTER);
-        banner.add(text("Divine" + SummonSystem.rate(Rarity.DIVINE) + "%  | Secret " + SummonSystem.rate(Rarity.SECRET) + "%   |   Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
+        banner.add(text("Divine " + SummonSystem.rate(Rarity.DIVINE) + "%  | Secret " + SummonSystem.rate(Rarity.SECRET) + "%   |   Mythic " + SummonSystem.rate(Rarity.MYTHIC) + "%   |   Legendary "
                 + SummonSystem.rate(Rarity.LEGENDARY) + "%", 13, Color.WHITE),
                 BorderLayout.SOUTH);
         setContent(banner);
     }
 
     private void doSummon(int count) {
+        if (cutscene.isShowing()) return;
         if (player.getGems() < SummonSystem.COST * count) return;
         bannerShown = false;
 
@@ -185,6 +186,37 @@ public class SummonPanel extends JPanel {
 
         clearTimer.setInitialDelay(count == 1 ? 4000 : count == 10 ? 7000 : 15000);
         clearTimer.restart();
+
+        // one cutscene per top rarity: Mythic, then Secret, then Divine
+        Map<String, Integer> mythics = new LinkedHashMap<>();
+        Map<String, Integer> secrets = new LinkedHashMap<>();
+        Map<String, Integer> divines = new LinkedHashMap<>();
+        for (Hero h : sorted) {
+            String name = h.getName();
+            if (h.getRarity() == Rarity.MYTHIC) mythics.put(name, times.get(name));
+            if (h.getRarity() == Rarity.SECRET) secrets.put(name, times.get(name));
+            if (h.getRarity() == Rarity.DIVINE) divines.put(name, times.get(name));
+        }
+
+        Runnable last = () -> {
+            if (divines.isEmpty()) clearTimer.restart();
+            else playCutscene(divines, Rarity.DIVINE, clearTimer::restart);
+        };
+        Runnable next = () -> {
+            if (secrets.isEmpty()) last.run();
+            else playCutscene(secrets, Rarity.SECRET, last);
+        };
+        if (mythics.isEmpty()) next.run();
+        else playCutscene(mythics, Rarity.MYTHIC, next);
+    }
+
+    // shown on the glass pane, so it covers the whole window
+    private void playCutscene(Map<String, Integer> heroes, Rarity rarity, Runnable after) {
+        JRootPane root = SwingUtilities.getRootPane(this);
+        if (root == null) return;
+        clearTimer.stop(); // results stay until the cutscene ends
+        root.setGlassPane(cutscene);
+        cutscene.play(heroes, rarity, after);
     }
 
     private void setContent(JComponent content) {
@@ -222,7 +254,6 @@ public class SummonPanel extends JPanel {
         return card;
     }
 
-
     private JLabel card(String title, ImageIcon icon, int size,
                         Color border, boolean divine) {
 
@@ -240,7 +271,6 @@ public class SummonPanel extends JPanel {
 
         return card;
     }
-
 
     private void openPool() {
         clearTimer.stop();
@@ -271,7 +301,7 @@ public class SummonPanel extends JPanel {
             for (String name : HeroPool.names(r)) {
                 boolean owned = player.find(name) != null;
                 JLabel item = card(
-                    owned ? name + " ✓" : name,
+                    owned ? name + " \u2713" : name,
                     faceIcon(name, 64, !owned),
                     11,
                     r.color,
