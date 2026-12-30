@@ -60,11 +60,9 @@ public class SummonCutscene extends JComponent {
         timer.start();
     }
 
-    // first click skips the build-up; only "click to exit" closes it
+    // clicks do nothing until "CLICK TO EXIT" shows
     private void click() {
-        if (age < reveal) {
-            age = reveal;
-        } else if (age >= ready) {
+        if (age >= ready) {
             timer.stop();
             setVisible(false);
             done.run();
@@ -400,7 +398,11 @@ public class SummonCutscene extends JComponent {
     }
 
     private void center(Graphics g, String s, int x, int y, int size, Color color) {
-        g.setFont(util.GameFont.of(Font.BOLD, size));
+        Font font = util.GameFont.of(Font.BOLD, size);
+        if (font.canDisplayUpTo(s) != -1) { // game font is missing a symbol
+            font = new Font("Dialog", Font.BOLD, size);
+        }
+        g.setFont(font);
         g.setColor(color);
         g.drawString(s, x - g.getFontMetrics().stringWidth(s) / 2, y);
     }
