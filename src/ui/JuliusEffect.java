@@ -78,7 +78,7 @@ public final class JuliusEffect {
 
             // IMPACT / TIME STOP: freeze the battlefield, then hold the impact pose.
             if (age == 28) {
-                drawFrozenBattlefield(g2, enemies);
+                drawFrozenBattlefield(g2, enemies, 1.0f);
                 drawRotated(g2, MAGIC_CIRCLE, CIRCLE_CELL, 0, CIRCLE_CELL,
                         cx, cy, 300, 0, 0.82f);
                 drawClockCell(g2, 2, cx, cy, 245, 0, 0.95f);
@@ -94,6 +94,10 @@ public final class JuliusEffect {
             if (age < 37) {
                 int t = age - 28;
                 float p = Math.max(0f, 1f - t / 9.0f);
+
+                // Slowly remove the temporal freeze as time resumes.
+                drawFrozenBattlefield(g2, enemies, p * 0.62f);
+
                 drawShockwaves(g2, cx, cy, t, p);
                 drawClockCell(g2, 4, cx, cy, 115 + t * 24, 0, p);
                 drawClockCell(g2, 3, cx, cy, 190 + t * 10, t * 5, p * 0.9f);
@@ -108,7 +112,7 @@ public final class JuliusEffect {
 
             // AFTERGLOW: cracked clock and drifting fragments fade away.
             int t = age - 37;
-            float alpha = Math.max(0f, 1f - t / 11.0f);
+            float alpha = Math.max(0f, 1f - t / 34.0f);
             drawClockCell(g2, 3, cx, cy + t * 3, 240 + t * 9, t * 4, alpha);
             drawClockCell(g2, 5, cx, cy + t * 2, 210 + t * 8, -t * 3, alpha * 0.75f);
             drawParticles(g2, cx, cy, age, 32, 285, alpha, true);
@@ -159,63 +163,192 @@ public final class JuliusEffect {
      * Darkens the battlefield and marks each target as caught in stopped time.
      * This is visual-only; it does not alter Unit state or combat timing.
      */
-    private static void drawFrozenBattlefield(Graphics2D g, List<? extends Unit> enemies) {
-        Graphics2D fx = (Graphics2D) g.create();
-        try {
-            java.awt.Rectangle clip = fx.getClipBounds();
-            int x = clip == null ? 0 : clip.x;
-            int y = clip == null ? 0 : clip.y;
-            int w = clip == null ? 720 : clip.width;
-            int h = clip == null ? 450 : clip.height;
-            fx.setColor(new Color(4, 17, 43, 72));
-            fx.fillRect(x, y, w, h);
+/**
+ * Battlefield-wide time-stop visual.
+ * Dark temporal overlay, scanlines and geometric restraints around enemies.
+ * Visual-only: does not modify Unit state or combat timing.
+ */
+private static void drawFrozenBattlefield(
+        Graphics2D g, List<? extends Unit> enemies, float alpha) {
 
-            for (Unit enemy : enemies) {
-                if (enemy == null) continue;
-                int ex = enemy.getX() + 30;
-                int ey = enemy.getY() + 60 - enemy.getSpriteHeight() / 2;
-                int ew = 48;
-                int eh = Math.max(66, enemy.getSpriteHeight() + 8);
-                fx.setColor(new Color(75, 220, 255, 48));
-                fx.fillOval(ex - ew / 2, ey - eh / 2, ew, eh);
-                fx.setStroke(new BasicStroke(2f));
-                fx.setColor(new Color(150, 240, 255, 190));
-                fx.drawOval(ex - ew / 2, ey - eh / 2, ew, eh);
-                fx.setStroke(new BasicStroke(1.5f));
-                fx.drawLine(ex - 19, ey - 12, ex + 19, ey - 12);
-                fx.drawLine(ex - 15, ey + 9, ex + 15, ey + 9);
-                fx.drawLine(ex, ey - eh / 2 + 4, ex, ey + eh / 2 - 4);
-                fx.setColor(new Color(230, 252, 255, 220));
-                fx.fillRect(ex - 2, ey - eh / 2 - 5, 4, 10);
-                fx.fillRect(ex - 2, ey + eh / 2 - 5, 4, 10);
-            }
-        } finally {
-            fx.dispose();
+    if (alpha <= 0f) return;
+
+    Graphics2D fx = (Graphics2D) g.create();
+
+    try {
+        java.awt.Rectangle clip = fx.getClipBounds();
+
+        int x = clip == null ? 0 : clip.x;
+        int y = clip == null ? 0 : clip.y;
+        int w = clip == null ? 720 : clip.width;
+        int h = clip == null ? 450 : clip.height;
+
+        float a = Math.max(0f, Math.min(1f, alpha));
+
+        // 1. Deep blue temporal overlay.
+        fx.setComposite(AlphaComposite.getInstance(
+                AlphaComposite.SRC_OVER, a * 0.75f));
+
+        fx.setColor(new Color(3, 12, 35));
+        fx.fillRect(x, y, w, h);
+
+        // 2. Subtle horizontal time-distortion scanlines.
+        fx.setComposite(AlphaComposite.getInstance(
+                AlphaComposite.SRC_OVER, a * 0.16f));
+
+        fx.setColor(PALE_CYAN);
+
+        for (int line = y + 5; line < y + h; line += 9) {
+            fx.drawLine(x, line, x + w, line);
         }
-    }
 
-    /** Two expanding time ripples plus a thin inner ring. */
-    private static void drawShockwaves(Graphics2D g, int cx, int cy, int age, float alpha) {
-        if (alpha <= 0f) return;
-        Graphics2D fx = (Graphics2D) g.create();
-        try {
-            float a = Math.max(0f, Math.min(1f, alpha));
-            int r1 = 70 + age * 24;
-            int r2 = 112 + age * 31;
-            fx.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.9f));
-            fx.setStroke(new BasicStroke(4f));
-            fx.setColor(PALE_CYAN);
-            fx.drawOval(cx - r1, cy - r1, r1 * 2, r1 * 2);
+        // 3. Frozen enemy restraints.
+        if (enemies == null) return;
+
+        for (Unit enemy : enemies) {
+            if (enemy == null) continue;
+
+            int ex = enemy.getX() + 30;
+            int ey = enemy.getY() + 60
+                    - enemy.getSpriteHeight() / 2;
+
+            int ew = 48;
+            int eh = Math.max(66, enemy.getSpriteHeight() + 8);
+
+            fx.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER, a * 0.65f));
+
+            // Outer temporal containment ring.
             fx.setStroke(new BasicStroke(2f));
             fx.setColor(CYAN);
-            fx.drawOval(cx - r2, cy - r2, r2 * 2, r2 * 2);
-            fx.setStroke(new BasicStroke(1f));
-            fx.setColor(GOLD);
-            fx.drawOval(cx - r1 / 2, cy - r1 / 2, r1, r1);
-        } finally {
-            fx.dispose();
+
+            fx.drawOval(
+                    ex - ew / 2 - 9,
+                    ey - eh / 2 - 9,
+                    ew + 18,
+                    eh + 18
+            );
+
+            // Inner containment ring.
+            fx.setStroke(new BasicStroke(1.5f));
+            fx.setColor(PALE_CYAN);
+
+            fx.drawOval(
+                    ex - ew / 2,
+                    ey - eh / 2,
+                    ew,
+                    eh
+            );
+
+            // Diamond-shaped time restraint.
+            int halfW = ew / 2 + 15;
+            int halfH = eh / 2 + 17;
+
+            int[] diamondX = {
+                ex,
+                ex + halfW,
+                ex,
+                ex - halfW
+            };
+
+            int[] diamondY = {
+                ey - halfH,
+                ey,
+                ey + halfH,
+                ey
+            };
+
+            fx.setStroke(new BasicStroke(2f));
+            fx.setColor(new Color(130, 235, 255));
+
+            fx.drawPolygon(diamondX, diamondY, 4);
+
+            // Horizontal and vertical temporal restraints.
+            fx.setStroke(new BasicStroke(1.5f));
+
+            fx.drawLine(ex - 22, ey - 12, ex + 22, ey - 12);
+            fx.drawLine(ex - 17, ey + 10, ex + 17, ey + 10);
+            fx.drawLine(ex, ey - eh / 2, ex, ey + eh / 2);
+
+            // Small time-lock symbol above the enemy.
+            int lockY = ey - eh / 2 - 23;
+
+            fx.setStroke(new BasicStroke(2f));
+            fx.setColor(Color.WHITE);
+
+            fx.drawArc(ex - 4, lockY - 7, 8, 10, 0, 180);
+            fx.drawRect(ex - 6, lockY, 12, 9);
+
+            fx.fillRect(ex - 1, lockY + 3, 2, 3);
+
+            // Bright temporal anchor points.
+            fx.setColor(PALE_CYAN);
+
+            fx.fillRect(ex - 2, ey - eh / 2 - 5, 4, 10);
+            fx.fillRect(ex - 2, ey + eh / 2 - 5, 4, 10);
         }
+
+    } finally {
+        fx.dispose();
     }
+}
+
+/** Layered temporal shockwaves expanding from the impact point. */
+private static void drawShockwaves(
+        Graphics2D g, int cx, int cy, int age, float alpha) {
+
+    if (alpha <= 0f) return;
+
+    Graphics2D fx = (Graphics2D) g.create();
+
+    try {
+        float a = Math.max(0f, Math.min(1f, alpha));
+
+        // Three independently expanding rings.
+        int[] radii = {
+            24 + age * 27,
+            48 + age * 36,
+            16 + age * 19
+        };
+
+        Color[] colors = {
+            PALE_CYAN,
+            CYAN,
+            GOLD
+        };
+
+        float[] strengths = {
+            0.95f,
+            0.65f,
+            0.45f
+        };
+
+        for (int i = 0; i < radii.length; i++) {
+
+            int r = radii[i];
+
+            fx.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER,
+                    a * strengths[i]));
+
+            fx.setStroke(new BasicStroke(
+                    i == 0 ? 4f : i == 1 ? 2.5f : 1.5f
+            ));
+
+            fx.setColor(colors[i]);
+
+            fx.drawOval(
+                    cx - r,
+                    cy - r,
+                    r * 2,
+                    r * 2
+            );
+        }
+
+    } finally {
+        fx.dispose();
+    }
+}
 
     /** Screen shake hook. Call from SpecialEffects.shake(Unit, int) using raw age. */
     public static int shake(int age) {
@@ -225,30 +358,116 @@ public final class JuliusEffect {
         return (age % 2 == 0) ? power : -power;
     }
 
-    /** A brief high-contrast radial flash to make the time-stop impact readable. */
-    private static void drawImpactFrame(Graphics2D g, int cx, int cy, int radius, float alpha) {
+    /**
+     * High-impact temporal explosion.
+     * Layered rings, sharp radial rays and a bright central energy core.
+     */
+    private static void drawImpactFrame(
+            Graphics2D g, int cx, int cy, int radius, float alpha) {
+
         if (alpha <= 0f) return;
+
         Graphics2D fx = (Graphics2D) g.create();
+
         try {
-            float a = Math.min(1f, alpha);
-            fx.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.34f));
+            float a = Math.max(0f, Math.min(1f, alpha));
+
+            // 1. Central white flash.
+            int coreRadius = Math.max(20, radius / 4);
+
+            fx.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER, a * 0.22f));
+
             fx.setColor(PALE_CYAN);
-            fx.fillOval(cx - radius / 3, cy - radius / 3, radius * 2 / 3, radius * 2 / 3);
-            fx.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
-            fx.setStroke(new BasicStroke(3f));
-            for (int i = 0; i < 12; i++) {
-                double angle = Math.PI * 2 * i / 12.0;
-                int inner = radius / 3;
-                int outer = radius + (i % 2 == 0 ? 24 : -8);
+
+            fx.fillOval(
+                    cx - coreRadius,
+                    cy - coreRadius,
+                    coreRadius * 2,
+                    coreRadius * 2
+            );
+
+            // 2. Three layered impact rings.
+            for (int i = 0; i < 3; i++) {
+
+                int ringRadius = radius * (45 + i * 22) / 100;
+
+                fx.setComposite(AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        a * (0.85f - i * 0.18f)));
+
+                fx.setStroke(new BasicStroke(
+                        i == 0 ? 4f : i == 1 ? 2.5f : 1.5f
+                ));
+
+                fx.setColor(i == 1 ? CYAN : PALE_CYAN);
+
+                fx.drawOval(
+                        cx - ringRadius,
+                        cy - ringRadius,
+                        ringRadius * 2,
+                        ringRadius * 2
+                );
+            }
+
+            // 3. Sixteen radial energy rays.
+            for (int i = 0; i < 16; i++) {
+
+                double angle = Math.PI * 2 * i / 16.0;
+
+                int inner = radius / 3 + (i % 3) * 5;
+
+                int outer = radius + (i % 2 == 0 ? 30 : -12);
+
                 int x1 = cx + (int) (Math.cos(angle) * inner);
                 int y1 = cy + (int) (Math.sin(angle) * inner);
+
                 int x2 = cx + (int) (Math.cos(angle) * outer);
                 int y2 = cy + (int) (Math.sin(angle) * outer);
-                fx.setColor(i % 2 == 0 ? Color.WHITE : CYAN);
+
+                fx.setComposite(AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        a * (i % 4 == 0 ? 1f : 0.72f)));
+
+                fx.setStroke(new BasicStroke(
+                        i % 4 == 0 ? 3.5f : 1.5f
+                ));
+
+                fx.setColor(i % 3 == 0
+                        ? Color.WHITE
+                        : i % 2 == 0 ? PALE_CYAN : CYAN);
+
                 fx.drawLine(x1, y1, x2, y2);
             }
+
+            // 4. Sharp diamond-shaped energy core.
+            fx.setComposite(AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER, a));
+
             fx.setColor(Color.WHITE);
-            fx.fillOval(cx - 7, cy - 7, 14, 14);
+
+            int d = 15;
+
+            int[] coreX = {
+                cx,
+                cx + d,
+                cx,
+                cx - d
+            };
+
+            int[] coreY = {
+                cy - d,
+                cy,
+                cy + d,
+                cy
+            };
+
+            fx.fillPolygon(coreX, coreY, 4);
+
+            // 5. Bright central point.
+            fx.setColor(PALE_CYAN);
+            fx.fillRect(cx - 3, cy - 3, 6, 6);
+
         } finally {
             fx.dispose();
         }
@@ -358,20 +577,8 @@ public final class JuliusEffect {
         } finally { fx.dispose(); }
     }
 
-    /** One-shot sound event identifiers; playback stays in the game's audio system. */
-    public enum SoundCue { CLOCK_TICK, CLOCK_CHARGE, TIME_STOP_IMPACT, TIME_RELEASE, CLOCK_SHATTER }
 
-    /** Returns a cue only at its event frame; call once when age changes, never per repaint. */
-    public static SoundCue soundCueAtAge(int visualAge) {
-        switch (visualAge) {
-            case 8: return SoundCue.CLOCK_TICK;
-            case 21: return SoundCue.CLOCK_CHARGE;
-            case 28: return SoundCue.TIME_STOP_IMPACT;
-            case 52: return SoundCue.TIME_RELEASE;
-            case 54: return SoundCue.CLOCK_SHATTER;
-            default: return null;
-        }
-    }
+
 
     private static float ease(float value) {
         float p = Math.max(0f, Math.min(1f, value));
