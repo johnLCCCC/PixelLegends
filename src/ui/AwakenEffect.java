@@ -119,22 +119,25 @@ public class AwakenEffect {
 
     // moving particles around the dragon; front = the layer drawn over him
     public static void drawAura(Graphics g, Unit boss, boolean front) {
-        int x = boss.getDrawX() + 30;
-        int floor = boss.getDrawY() + 60;
+        boolean still = ((entity.Warlord) boss).isAwakened();
+        int x = (still ? boss.getX() : boss.getDrawX()) + 30;
+        int floor = (still ? boss.getY() : boss.getDrawY()) + 60;
         int h = boss.getSpriteHeight();
         long t = System.currentTimeMillis() / 33; // keeps them moving
         Color purple = new Color(150, 80, 255);
+        boolean dragon = ((entity.Warlord) boss).isAwakened();
 
-        for (int i = 0; i < 36; i++) { // rising embers
+        for (int i = 0; i < (dragon ? 36 : 18); i++) { // rising embers
             if ((i % 3 == 0) != front) continue;
             int rise = (int) ((t * (2 + i % 3) + i * 37) % h);
             int px = x - h / 2 + (i * 53) % h + (int) (Math.sin((t + i * 9) * 0.15) * 8);
             int size = 7 - rise * 5 / h; // shrinks as it rises
-            g.setColor(i % 4 == 0 ? Color.WHITE : i % 2 == 0 ? BLUE : purple);
+            g.setColor(!dragon ? (i % 2 == 0 ? RED : Color.ORANGE)
+                    : i % 4 == 0 ? Color.WHITE : i % 2 == 0 ? BLUE : purple);
             g.fillRect(px, floor - rise, size, size);
         }
 
-        for (int i = 0; i < 6; i++) { // wisps circling him, with short tails
+        for (int i = 0; dragon && i < 6; i++) { // wisps circling him, with short tails
             double a = t * 0.12 + i * Math.PI / 3;
             if ((Math.sin(a) > 0) != front) continue;
             for (int back = 3; back >= 0; back--) {
@@ -145,7 +148,7 @@ public class AwakenEffect {
             }
         }
 
-        if (front && t % 20 < 6) { // lightning flickers now and then
+        if (dragon && front && t % 20 < 6) { // lightning flickers now and then
             int px = x - h / 3 + (int) (t / 20 * 71 % (h * 2 / 3));
             int py = floor - h * 3 / 4;
             g.setColor(purple);
@@ -230,19 +233,34 @@ public class AwakenEffect {
         g.drawImage(img, x - w / 2, floor - h, w, h, null);
     }
 
+    // scorched ground with ripples (red while charging, blue with flames as a dragon)
     private static void drawCracks(Graphics g, int x, int y, int reach) {
-        for (int i = 0; i < 6; i++) {
-            int way = i % 2 == 0 ? 1 : -1;
-            int px = x, py = y;
-            for (int d = 20; d <= reach; d += 20) {
-                int nx = x + way * d;
-                int ny = y + (i / 2 - 1) * d / 5 + (d / 20 % 2 == 0 ? 7 : -7);
-                g.setColor(new Color(255, 110, 40));
-                g.drawLine(px, py, nx, ny);
-                g.drawLine(px, py + 1, nx, ny + 1);
-                px = nx;
-                py = ny;
-            }
+        if (reach <= 0) return;
+        boolean dragon = reach >= 240; // charging never goes that far
+        int r = Math.min(reach, 180);
+        long t = System.currentTimeMillis() / 33; // keeps it moving
+        Color main = dragon ? BLUE : RED;
+        Color light = dragon ? new Color(210, 240, 255) : GOLD;
+
+        for (int i = 0; i < 5; i++) { // soft glow, brighter toward the middle
+            int w = r - i * r / 7;
+            g.setColor(new Color(main.getRed(), main.getGreen(), main.getBlue(), 40 + i * 15));
+            g.fillOval(x - w, y - w / 5, w * 2, w * 2 / 5);
+        }
+        g.setColor(new Color(25, 5, 30, 200)); // scorched center
+        g.fillOval(x - r / 3, y - r / 15, r * 2 / 3, r * 2 / 15);
+
+        for (int i = 0; i < 3; i++) { // ripples spreading out
+            int w = (int) ((t * 4 + i * r / 3) % r);
+            g.setColor(new Color(light.getRed(), light.getGreen(), light.getBlue(), 220 - w * 220 / r));
+            g.drawOval(x - w, y - w / 5, w * 2, w * 2 / 5);
+            g.drawOval(x - w, y - w / 5 + 1, w * 2, w * 2 / 5);
+        }
+
+        if (dragon && SHEET != null) { // the low flames from your sheet, flickering
+            boolean flip = t % 6 < 3;
+            g.drawImage(SHEET, x - r, y - 75, x + r, y + r / 8,
+                    flip ? 572 : 292, 690, flip ? 292 : 572, 764, null);
         }
     }
 

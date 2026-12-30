@@ -332,11 +332,10 @@ public class BattlePanel extends JPanel {
         units.sort(Comparator.comparingInt(Unit::getDrawY));
         for (Unit u : units) {
             if (battle.getAwakenTimer() > 0 && u instanceof entity.Warlord) continue;
-            boolean dragon = u instanceof entity.Warlord
-                    && ((entity.Warlord) u).isAwakened() && u.isAlive();
-            if (dragon) AwakenEffect.drawAura(field, u, false); // behind him
+            boolean warlord = u instanceof entity.Warlord && u.isAlive();
+            if (warlord) AwakenEffect.drawAura(field, u, false); // behind him
             drawUnit(field, u);
-            if (dragon) AwakenEffect.drawAura(field, u, true);  // in front
+            if (warlord) AwakenEffect.drawAura(field, u, true);  // in front
         }
 
         for (Unit u : units) drawShot(field, u); 
@@ -356,6 +355,12 @@ public class BattlePanel extends JPanel {
             AwakenEffect.draw(field, battle.getEnemies().get(0),
                     AwakenEffect.TICKS - battle.getAwakenTimer());
         }
+
+        if (battle.getBeamAge() >= 0) {
+            BeamEffect.draw(field, battle.getEnemies().get(0),
+                    battle.getBeamTargets(), battle.getBeamAge());
+        }
+
 
         field.dispose();
 
@@ -604,8 +609,9 @@ public class BattlePanel extends JPanel {
         if (!u.isAlive() && !u.hasImpact()) return; // lets the final hit show
 
         int h = u.getSpriteHeight();
-        int x = u.getDrawX();
-        int y = u.getDrawY();
+        boolean dragon = u instanceof entity.Warlord && ((entity.Warlord) u).isAwakened();
+        int x = dragon ? u.getX() : u.getDrawX();
+        int y = dragon ? u.getY() : u.getDrawY();
         double step = flashStep(u); // 0 = at home, 1 = in front of the enemy
         int stepX = 0, stepY = 0;
         if (step > 0) {
@@ -622,7 +628,7 @@ public class BattlePanel extends JPanel {
         int w = img != null ? img.getWidth(null) * h / img.getHeight(null) : 60;
         int left = img != null ? x + 30 - w / 2 : x;
 
-        if (u.isDashing() && step == 0) drawTrail(g, u, img, w, h);
+        if (u.isDashing() && step == 0 && !dragon) drawTrail(g, u, img, w, h);
 
         if (step > 0 && step < 1 && img != null) { // flash step afterimages
             Graphics2D g2 = (Graphics2D) g.create();

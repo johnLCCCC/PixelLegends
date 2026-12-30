@@ -14,11 +14,14 @@ import java.util.Collections;
 import java.util.List;
 import ui.SpecialEffects;
 import ui.AwakenEffect;
+import ui.BeamEffect;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;
     private static final int SKILL_DELAY = 30;
 
+    private int beamTimer = 0;
+    private List<Unit> beamTargets = new ArrayList<>();
     private final PlayerData player;
     private final List<Hero> heroes;
     private final List<Enemy> enemies = new ArrayList<>();
@@ -64,6 +67,10 @@ public class BattleManager {
             return;
         }
 
+        if (beamTimer > 0) {
+            updateBeam();
+            return;
+        }
         if (caster != null) {
             if (!heroes.contains(caster)) {
                 caster = null;
@@ -141,6 +148,9 @@ public class BattleManager {
             } else {
                 castSkill(a, picked, target);
             }
+            } else if (a instanceof Warlord && ((Warlord) a).isAwakened()) {
+                beamTimer = BeamEffect.TICKS;
+                beamTargets = new ArrayList<>(picked);
         } else {
             if (a instanceof Boss || a instanceof Warlord) shakeTimer = 10;
             a.startAttack(target);
@@ -211,6 +221,7 @@ public class BattleManager {
         enemies.clear();
         caster = null;
         effectTimer = -1;
+        beamTimer = 0;
 
         if (raid != null) {
             double scale = raid == RaidMode.NORMAL ? 1.0
@@ -307,9 +318,25 @@ public class BattleManager {
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
+        if (beamTimer > 0) return BeamEffect.shake(getBeamAge());
         if (awakenTimer > 0) return AwakenEffect.shake(AwakenEffect.TICKS - awakenTimer);
         if (shakeTimer == 0 || shakeTimer > 6) return 0; // waits for the hit to land
         return shakeTimer % 2 == 0 ? 5 : -5;
     }
 
+    private void updateBeam() {
+        beamTimer--;
+        if (beamTimer == BeamEffect.TICKS - BeamEffect.HIT) { // the beam hits
+            Unit dragon = enemies.get(0);
+            dragon.startAttack(beamTargets.get(0));
+            for (Unit t : beamTargets) {
+                dragon.hit(t, dragon.getAttack() * dragon.damagePercent() / 100);
+                t.clearShot(); // no energy orb
+            }
+        }
+        if (beamTimer == 0) turnTimer = TURN_DELAY;
+    }
+
+    public int getBeamAge() { return beamTimer > 0 ? BeamEffect.TICKS - beamTimer : -1; }
+    public List<Unit> getBeamTargets() { return beamTargets; }
 }
