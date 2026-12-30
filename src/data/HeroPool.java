@@ -12,9 +12,11 @@ public class HeroPool {
     private static final Map<String, Rarity> RARITY = new LinkedHashMap<>();
 
     static {
-        add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");  
+        add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");
+        add("Yuji", Rarity.DIVINE, "Fighter", "Dark");   
 
-        add("Orihime", Rarity.SECRET, "Healer", "Light"); 
+        add("Orihime", Rarity.SECRET, "Healer", "Light");
+        add("Anos", Rarity.SECRET, "Fighter", "Dark");
 
         add("Julius", Rarity.MYTHIC, "Ranged", "Light");    
         add("Goku", Rarity.MYTHIC, "Ranged", "Light");
