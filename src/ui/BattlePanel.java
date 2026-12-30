@@ -194,14 +194,45 @@ public class BattlePanel extends JPanel {
         JButton b = new JButton(text);
         b.setBounds(x, y, w, h);
         b.setMargin(new Insets(0, 0, 0, 0));
-        b.setFont(util.GameFont.of( Font.BOLD, 11));
+        b.setFont(util.GameFont.of(Font.BOLD, 11));
         b.setBackground(color);
         b.setForeground(Color.WHITE);
         b.setContentAreaFilled(false);
         b.setOpaque(true);
         b.setFocusPainted(false);
+
+        Color gold = new Color(215, 175, 55);
+        b.setBorder(buttonBorder(gold, color, false));
+
+        // runs whenever the mouse hovers, presses or leaves
+        b.getModel().addChangeListener(e -> {
+            javax.swing.ButtonModel m = b.getModel();
+            boolean down = m.isPressed() && m.isArmed();
+            boolean hover = m.isRollover() && m.isEnabled();
+            b.setBackground(down ? color.darker() : hover ? color.brighter() : color);
+            b.setBorder(buttonBorder(hover ? new Color(255, 240, 168) : gold, color, down));
+        });
+
         add(b);
         return b;
+    }
+
+    // dark outline, gold ring, then a raised (or pushed in) edge
+    private javax.swing.border.Border buttonBorder(Color ring, Color color, boolean down) {
+        int type = down ? javax.swing.border.BevelBorder.LOWERED
+                : javax.swing.border.BevelBorder.RAISED;
+        return javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new Color(13, 10, 24), 2),
+                javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(ring, 2),
+                        javax.swing.BorderFactory.createBevelBorder(
+                                type, color.brighter(), color.darker())));
+    }
+        
+    // our panels overlap the buttons, so Swing must redraw them in the right order
+    @Override
+    public boolean isOptimizedDrawingEnabled() {
+        return false;
     }
 
     @Override
@@ -698,15 +729,29 @@ public class BattlePanel extends JPanel {
     }
 
     private void drawHpBar(Graphics g, Unit u, int x, int y, int width) {
-        g.setColor(Color.DARK_GRAY);
+        g.setColor(new Color(13, 10, 24)); // outline
         g.fillRect(x, y, width, 13);
-        g.setColor(new Color(40, 150, 60));
-        g.fillRect(x, y, width * u.getHp() / u.getMaxHp(), 13);
+        g.setColor(new Color(58, 34, 51)); // empty part
+        g.fillRect(x + 1, y + 1, width - 2, 11);
 
-        g.setFont(util.GameFont.of( Font.BOLD, 10));
-        g.setColor(Color.WHITE);
+        double part = Math.max(0, Math.min(1.0, (double) u.getHp() / u.getMaxHp()));
+        Color color = part > 0.5 ? new Color(60, 190, 85)      // green
+                : part > 0.25 ? new Color(224, 176, 44)        // yellow
+                : new Color(216, 64, 64);                      // red
+        int fill = (int) ((width - 2) * part);
+        g.setColor(color);
+        g.fillRect(x + 1, y + 1, fill, 11);
+        g.setColor(color.brighter()); // light top
+        g.fillRect(x + 1, y + 1, fill, 3);
+        g.setColor(color.darker());   // dark bottom
+        g.fillRect(x + 1, y + 10, fill, 2);
+
+        g.setFont(util.GameFont.of(Font.BOLD, 10));
         String text = u.getHp() + " / " + u.getMaxHp();
         int tx = x + (width - g.getFontMetrics().stringWidth(text)) / 2;
+        g.setColor(new Color(13, 10, 24)); // text shadow
+        g.drawString(text, tx + 1, y + 11);
+        g.setColor(Color.WHITE);
         g.drawString(text, tx, y + 10);
     }
 
@@ -765,11 +810,23 @@ public class BattlePanel extends JPanel {
         }
     }
 
-        private void drawManaBar(Graphics g, Unit u, int x, int y, int width) {
-        g.setColor(Color.DARK_GRAY);
+    private void drawManaBar(Graphics g, Unit u, int x, int y, int width) {
+        g.setColor(new Color(13, 10, 24)); // outline
         g.fillRect(x, y, width, 5);
-        g.setColor(new Color(60, 150, 255));
-        g.fillRect(x, y, width * u.getMana() / 100, 5);
+        g.setColor(new Color(35, 42, 74)); // empty part
+        g.fillRect(x + 1, y + 1, width - 2, 3);
+
+        boolean full = u.getMana() >= 100;
+        int fill = (width - 2) * Math.max(0, Math.min(100, u.getMana())) / 100;
+        g.setColor(full ? new Color(150, 215, 255) : new Color(60, 150, 255));
+        g.fillRect(x + 1, y + 1, fill, 3);
+        g.setColor(full ? Color.WHITE : new Color(150, 215, 255)); // light top
+        g.fillRect(x + 1, y + 1, fill, 1);
+
+        g.setColor(new Color(13, 10, 24)); // split into 4 blocks
+        for (int i = 1; i < 4; i++) {
+            g.fillRect(x + width * i / 4, y + 1, 1, 3);
+        }
     }
 
     private void drawWaveBanner(Graphics g) {

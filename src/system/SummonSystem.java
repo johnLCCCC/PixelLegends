@@ -49,12 +49,12 @@ public class SummonSystem {
 
     public static double rate(Rarity r) {
         switch (r) {
-            case DIVINE:    return 0.01;
-            case SECRET:    return 0.05;
-            case MYTHIC:    return 0.10;
+            case DIVINE:    return 0.001;
+            case SECRET:    return 0.01;
+            case MYTHIC:    return 0.05;
             case LEGENDARY: return 1.00;
             case EPIC:      return 32.00;
-            case RARE:      return 66.84;
+            case RARE:      return 66.939;
             default:        return 0;
         }
     }
