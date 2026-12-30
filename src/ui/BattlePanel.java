@@ -103,6 +103,11 @@ public class BattlePanel extends JPanel {
         playPopup.setVisible(false);
         add(playPopup);
 
+        // stops clicks from passing through a panel to the buttons under it
+        for (JPanel p : new JPanel[]{popup, summonPopup, raidPopup, playPopup, resultPopup}) {
+            p.addMouseListener(new java.awt.event.MouseAdapter() {});
+        }
+
         addMenuButtons();
         addSpeedButtons();
 
@@ -132,31 +137,31 @@ public class BattlePanel extends JPanel {
         }).start();
     }
 
+    // closes every menu, then opens the chosen one (or leaves it closed if it was open)
+    private void togglePanel(JPanel target) {
+        boolean wasOpen = target.isVisible();
+        for (JPanel p : new JPanel[]{popup, summonPopup, raidPopup, playPopup}) {
+            p.setVisible(false);
+        }
+        target.setVisible(!wasOpen);
+    }
+
     private void addMenuButtons() {
         JButton play = menuButton("PLAY", new Color(200, 65, 60), 10, 90, 70, 65);
-        play.addActionListener(e -> {
-            popup.setVisible(false);
-            summonPopup.setVisible(false);
-            playPopup.setVisible(!playPopup.isVisible());
-            raidPopup.setVisible(false);
-        });
+        play.addActionListener(e -> togglePanel(playPopup));
 
         JButton storage = menuButton("STORAGE", new Color(125, 80, 200), 10, 165, 70, 65);
         storage.addActionListener(e -> {
             popup.refresh();
-            popup.setVisible(!popup.isVisible());
-            summonPopup.setVisible(false);
-            raidPopup.setVisible(false);
+            togglePanel(popup);
         });
 
         // these two do nothing yet
         menuButton("SHOP", new Color(195, 60, 135), 10, 370, 70, 65);
         JButton summon = menuButton("SUMMON", new Color(215, 165, 40), 612, 375, 80, 65);
         summon.addActionListener(e -> {
-            popup.setVisible(false);
             summonPopup.update();
-            summonPopup.setVisible(true);
-            raidPopup.setVisible(false);
+            togglePanel(summonPopup);
         });
 
         playButton = play;
@@ -327,6 +332,7 @@ public class BattlePanel extends JPanel {
             g.drawImage(picture, 0, 0, null);
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setClip(new Ellipse2D.Float(cx - r, cy - r, r * 2, r * 2));
+            g2.drawImage(grayPicture, 0, 0, null);
             g2.dispose();
 
             SpecialEffects.drawWave(g, cx, cy, r, gray, battle.getEffectAge() >= 52);
@@ -483,7 +489,20 @@ public class BattlePanel extends JPanel {
 
     }
 
-    // gold-framed box with a gem icon and the gem count
+    // each letter is one 2x2 pixel: O outline, L light, M middle, D dark
+    private static final String[] GEM = {
+        "..OOOOOOO..",
+        ".OLLOMMODO.",
+        "OLLOMMMMODO",
+        "OOOOOOOOOOO",
+        ".OLOMMMODO.",
+        "..OLOMODO..",
+        "...OLODO...",
+        "....OOO....",
+        ".....O....."
+    };
+
+    // gold-framed box with a pixel diamond and the gem count
     private void drawGemCounter(Graphics g) {
         int x = 540, y = 18, w = 148, h = 36;
 
@@ -492,17 +511,20 @@ public class BattlePanel extends JPanel {
         g.setColor(new Color(60, 50, 110));
         g.fillRect(x + 3, y + 3, w - 6, h - 6);
 
-        int cx = x + 22, cy = y + 18; // middle of the gem
-        int[] px = {cx - 6, cx + 6, cx + 11, cx, cx - 11};
-        int[] py = {cy - 10, cy - 10, cy - 3, cy + 11, cy - 3};
-        g.setColor(new Color(64, 216, 255));
-        g.fillPolygon(px, py, 5);
-        g.setColor(new Color(13, 10, 24)); // outline
-        g.drawPolygon(px, py, 5);
-        g.setColor(Color.WHITE); // shine
-        g.fillRect(cx - 5, cy - 7, 4, 4);
+        for (int row = 0; row < GEM.length; row++) {
+            for (int col = 0; col < GEM[row].length(); col++) {
+                char c = GEM[row].charAt(col);
+                if (c == '.') continue; // empty pixel
+                g.setColor(c == 'O' ? new Color(14, 32, 64)
+                        : c == 'L' ? new Color(150, 215, 255)
+                        : c == 'M' ? new Color(70, 160, 230)
+                        : new Color(40, 100, 180));
+                g.fillRect(x + 11 + col * 2, y + 9 + row * 2, 2, 2);
+            }
+        }
 
         String text = String.format("%,d", player.getGems()); // 12,500
+        g.setColor(Color.WHITE);
         g.setFont(util.GameFont.of(Font.BOLD, 18));
         g.drawString(text, x + w - 12 - g.getFontMetrics().stringWidth(text), y + 24);
     }
