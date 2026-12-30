@@ -13,7 +13,8 @@ public class HeroPool {
 
     static {
         add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");
-        add("Yuji", Rarity.DIVINE, "Fighter", "Dark");   
+        add("Yuji", Rarity.DIVINE, "Fighter", "Dark");
+        add("Frieren", Rarity.DIVINE, "Fighter", "Light");   
 
         add("Orihime", Rarity.SECRET, "Healer", "Light");
         add("Anos", Rarity.SECRET, "Fighter", "Dark");
@@ -24,7 +25,9 @@ public class HeroPool {
         add("Gojo", Rarity.MYTHIC, "Ranged", "Water");
         add("Sukuna", Rarity.MYTHIC, "Fighter", "Dark");
         add("Naruto", Rarity.MYTHIC, "Fighter", "Fire");
+        add("Escanor", Rarity.MYTHIC, "Fighter", "Fire");
         add("Broly", Rarity.MYTHIC, "Fighter", "Nature");
+        add("Rimuru", Rarity.MYTHIC, "Range", "Dark");
 
         add("Ichigo", Rarity.LEGENDARY, "Fighter", "Dark");
         add("Vegeta", Rarity.LEGENDARY, "Ranged", "Light");
@@ -44,7 +47,6 @@ public class HeroPool {
         add("Edward", Rarity.EPIC, "Tank", "Light");
         add("Sasuke", Rarity.EPIC, "Fighter", "Dark");
         add("Sanji", Rarity.EPIC, "Fighter", "Fire");
-        add("Rimuru", Rarity.EPIC, "Ranged", "Dark");
         add("Ulti", Rarity.EPIC, "Fighter", "Dark");
         add("Black Maria", Rarity.EPIC, "Ranged", "Dark");
 

@@ -140,6 +140,10 @@ public class SpecialEffects {
         add("Orihime", "orihime.png", Color.WHITE,
                 new Color(255, 200, 70), new Color(255, 200, 70));
 
+        add("Frieren", "frieren.png", Color.WHITE,
+                new Color(90, 190, 255), new Color(90, 190, 255));
+        if (EFFECTS.containsKey("Frieren")) EFFECTS.get("Frieren").ticks = FrierenEffect.TICKS;
+
         // Yuji: spark, slashes, cross, crescent, crescent burst, pieces
         add("Yuji", "yuji.png", Color.WHITE,
             new Color(255, 40, 50), new Color(220, 10, 30), new int[][] {
@@ -313,6 +317,12 @@ public class SpecialEffects {
             drawVenuzdonoa(g, fx, caster, enemies, age);
             return;
         }
+        
+        if (caster.getName().equals("Frieren")) {
+            FrierenEffect.draw(g, caster, enemies, age);
+            return;
+        }
+
 
         if (caster.getName().equals("Yuji")) { // cutscene first, then the cleave
             if (age < YUJI_SCENE) drawCleaveScene(g, caster, age);
@@ -2424,6 +2434,7 @@ public class SpecialEffects {
     // extra screen shake: a rumble while Broly charges, a hard quake on impact
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
+        if (caster.getName().equals("Frieren")) return FrierenEffect.shake(age);
         if (caster.getName().equals("Vegeta") || caster.getName().equals("Ichigo")) { // quake on the hit
             int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
             return age % 2 == 0 ? power : -power;

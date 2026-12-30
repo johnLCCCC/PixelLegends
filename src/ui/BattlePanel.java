@@ -451,6 +451,7 @@ public class BattlePanel extends JPanel {
                 case "Naruto":  color = new Color(60, 170, 255); break;
                 case "Sukuna":  color = new Color(230, 20, 40); break;
                 case "Gojo":    color = new Color(200, 60, 255); break;
+                case "Frieren": color = new Color(90, 190, 255); break;
                 default:        color = u.getEffectColor(); // element color
             }
             drawCutIn(g, u, color, true);
