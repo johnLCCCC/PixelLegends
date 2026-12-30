@@ -19,6 +19,11 @@ public class SaitamaEffect {
     private static final Image HERO = SpriteLoader.load("assets/heroes/Saitama.png");
     private static final Image SHEET = SpriteLoader.load("assets/effects/saitama.png");
 
+    // six poses side by side, each cell 208 x 188, back foot at x = 32
+    private static final Image MOVES =
+            SpriteLoader.load("assets/effects/saitamaSixFrameAnimationMovement.png");
+    private static final Image[] POSE = cutPoses(); // stand, wind-up, punch, smear, burst, recover
+
     // frames in saitama.png: spark, burst, lance, cone, ring, dust
     private static final int[][] F = {
         {0, 58, 93, 157}, {111, 40, 191, 176}, {211, 84, 347, 132},
@@ -26,7 +31,7 @@ public class SaitamaEffect {
     };
 
     public static void draw(Graphics g, Unit me, List<? extends Unit> enemies, int age) {
-        if (HERO == null || SHEET == null || enemies.isEmpty()) return;
+        if (HERO == null || SHEET == null || MOVES == null || enemies.isEmpty()) return;
         if (age < 20) {
             drawEyes(g, age);
             return;
@@ -37,10 +42,12 @@ public class SaitamaEffect {
         int h = me.getSpriteHeight();
         int w = HERO.getWidth(null) * h / HERO.getHeight(null);
         int x = target.getX() - 40, floor = target.getY() + 60;
-        int fistX = x + w / 2 - 12, fistY = floor - h + h * 2 / 5;
+        double k = h / 150.0; // size of the pose pictures in game
+        int fistX = x + w / 2 - 12, fistY = floor - (int) (95 * k);
+        int foot = fistX - (int) (155 * k); // so the punching pose ends at fistX
 
         if (age >= HIT && age < HIT + 12) {
-            drawImpactFrame(g, me, enemies, x, floor, fistX, fistY, age - HIT);
+            drawImpactFrame(g, enemies, foot, floor, k, fistX, fistY, age - HIT);
             return;
         }
         if (age >= HIT) age -= 6; // the timings below start right after the impact frames
@@ -105,14 +112,18 @@ public class SaitamaEffect {
         p.dispose();
         g.drawImage(small, 0, 0, 702, 450, null);
 
-        // redraw him in front of the dark
-        g.drawImage(HERO, x - w / 2, floor - h, w, h, null);
+        // draw his current pose in front of the dark
+        int pose = age < 30 ? 0 : age < 40 ? 1 : age < 42 ? 2 : age < HIT ? 3
+                : age < 100 ? 4 : age < 104 ? 5 : 0;
+        g.drawImage(POSE[pose], foot - (int) (32 * k), floor - (int) (188 * k),
+                (int) (208 * k), (int) (188 * k), null);
 
         if (age >= 30 && age < HIT) { // one small spark at his fist
-            frame(g, 0, fistX - 14, fistY, 24 + (age % 3) * 8 + (age - 30) * 3, 1f);
-        }
-        if (age >= 50 && age < 55) { // the air bursts at his fist
-            frame(g, 1, fistX - 25, fistY, 160 + (age - 50) * 30, 1f);
+            // on his pulled-back fist while he winds up, then in front of the punch
+            int size = 24 + (age % 3) * 8 + (age - 30) * 3;
+            boolean windUp = age < 40;
+            frame(g, 0, windUp ? foot + (int) (43 * k) - size / 4 : fistX - 14,
+                    windUp ? floor - (int) (106 * k) : fistY, size, 1f);
         }
         for (int i = 0; i < 4; i++) { // huge rings race away
             int t = age - 56 - i * 4;
@@ -129,13 +140,14 @@ public class SaitamaEffect {
         }
 
         if (age >= 104) { // "OK."
+            int head = foot + (int) (43 * k), top = floor - (int) (188 * k);
             g.setColor(Color.BLACK);
-            g.fillRect(x - 35, floor - h - 75, 70, 34);
+            g.fillRect(head - 35, top - 40, 70, 34);
             g.setColor(Color.WHITE);
-            g.fillRect(x - 32, floor - h - 72, 64, 28);
+            g.fillRect(head - 32, top - 37, 64, 28);
             g.setColor(Color.BLACK);
             g.setFont(util.GameFont.of(Font.BOLD, 20));
-            g.drawString("OK.", x - g.getFontMetrics().stringWidth("OK.") / 2, floor - h - 51);
+            g.drawString("OK.", head - g.getFontMetrics().stringWidth("OK.") / 2, top - 16);
         }
     }
 
@@ -203,7 +215,7 @@ public class SaitamaEffect {
 
         p.setColor(new Color(12, 10, 18)); // hill and a tiny Saitama
         p.fillOval(20, 136, 194, 50);
-        solid(p, HERO, 112, 140, 22, new Color(12, 10, 18));
+        solid(p, POSE[2], 112, 140, 32, new Color(12, 10, 18));
         p.dispose();
         g.drawImage(small, -12, -8, 726, 466, null); // a bit bigger, so shake shows no edges
     }
@@ -289,6 +301,23 @@ public class SaitamaEffect {
         }
     }
 
+    // splits the pose sheet into its six pictures
+    private static Image[] cutPoses() {
+        Image[] poses = new Image[6];
+        if (MOVES == null) return poses;
+        if (MOVES.getWidth(null) != 1248) {
+            System.out.println("saitamaSixFrameAnimationMovement.png should be 1248 x 188");
+        }
+        for (int i = 0; i < 6; i++) {
+            BufferedImage one = new BufferedImage(208, 188, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = one.createGraphics();
+            g.drawImage(MOVES, -i * 208, 0, null);
+            g.dispose();
+            poses[i] = one;
+        }
+        return poses;
+    }
+
     // silent close-up, his eyes open, t goes 0 to 19
     private static void drawEyes(Graphics g, int t) {
         g.setColor(Color.BLACK);
@@ -308,8 +337,8 @@ public class SaitamaEffect {
     }
 
     // six hard cuts, 2 ticks each, t goes 0 to 11
-    private static void drawImpactFrame(Graphics g, Unit me, List<? extends Unit> enemies,
-                                        int x, int floor, int fx, int fy, int t) {
+    private static void drawImpactFrame(Graphics g, List<? extends Unit> enemies,
+                                        int foot, int floor, double k, int fx, int fy, int t) {
         int cut = t / 2;
         if (cut == 2) {
             drawSeriousEyes(g);
@@ -321,7 +350,7 @@ public class SaitamaEffect {
             g.setColor(back);
             g.fillRect(-20, -20, 740, 490);
             burstLines(g, fx, fy, t, fore);
-            solid(g, HERO, x, floor, me.getSpriteHeight(), fore);
+            solid(g, POSE[cut == 5 ? 4 : 2], foot + (int) (72 * k), floor, (int) (188 * k), fore);
             for (Unit e : enemies) {
                 solid(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"),
                         e.getX() + 30, e.getY() + 60, e.getSpriteHeight(), fore);
