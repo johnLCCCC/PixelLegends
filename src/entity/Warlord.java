@@ -17,11 +17,12 @@ public class Warlord extends Enemy {
     public boolean isAwakened() { return awakened; }
 
     @Override
-    public int getSpriteHeight() { return 200; }
+    public int getSpriteHeight() { return awakened ? 240 : 200; } // phase 2 is bigger
 
     @Override
     public int targetCount() { return 4; }
 
     @Override
     public int damagePercent() { return 500; }
+
 }

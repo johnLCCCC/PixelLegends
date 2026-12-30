@@ -1714,7 +1714,7 @@ public class SpecialEffects {
         // seven magic circles stack up in the sky, one every 6 ticks
         int steps = Math.max(0, Math.min(7, (age - 18) / 6));
         if (t < 0) {
-            drawCracks(g, endX, floor, steps * 40, purple);
+            drawAnosGround(g, fx, anos, enemies, endX, floor, age);
             for (int i = 0; i < steps; i++) {
                 int born = 24 + i * 6;
                 int grow = Math.min(6, age - born + 1);
@@ -1788,6 +1788,83 @@ public class SpecialEffects {
             }
         }
         drawImpact(g, fx, enemies, t);
+    }
+
+    private static final Map<String, Image> LIT = new HashMap<>(); // purple enemies, made once
+
+    // Anos: the sword's shadow slides over, then opens into a living pool
+    private static void drawAnosGround(Graphics g, Effect fx, Unit anos, List<? extends Unit> enemies,
+                                       int x, int floor, int age) {
+        Color purple = new Color(170, 60, 255);
+        Color black = new Color(8, 0, 16);
+
+        // 1. a sword-shaped shadow stretches from Anos to the enemies
+        int from = anos.getX() + 30;
+        int length = (x - from) * Math.min(10, age - 19) / 10;
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.translate(from, floor);
+        g2.rotate(-Math.PI / 2); // the blade points at the enemies
+        g2.drawImage(LIT.computeIfAbsent("rim", n -> tint(fx.sheet, purple)), -34, -6, 68, length + 14, null);
+        g2.drawImage(LIT.computeIfAbsent("sword", n -> tint(fx.sheet, black)), -26, 0, 52, length, null);
+        g2.dispose();
+
+        int reach = Math.min(190, (age - 28) * 8);
+        if (reach <= 0) return;
+
+        // 2. a smooth pool with soft edges and spreading ripples
+        for (int i = 3; i >= 0; i--) {
+            int r = reach + i * 9;
+            g.setColor(new Color(150, 40, 255, 200 - i * 50));
+            g.fillOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+        }
+        g.setColor(black);
+        g.fillOval(x - reach + 6, floor - reach / 5 + 4, reach * 2 - 12, reach * 2 / 5 - 8);
+        for (int i = 0; i < 3; i++) {
+            int r = (age * 4 + i * 63) % 190 * reach / 190;
+            g.setColor(new Color(190, 110, 255, 200 - r));
+            g.drawOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+        }
+
+        // 3. a magic circle turning on the floor
+        drawMagicCircle(g, x, floor, reach * 3 / 4, age * 0.08, new Color(190, 90, 255, 180));
+
+        // 4. curling shadow tendrils around the edge
+        for (int i = 0; i < 9; i++) {
+            double a = i * Math.PI * 2 / 9;
+            int bx = x + (int) (Math.cos(a) * reach * 0.85);
+            int by = floor + (int) (Math.sin(a) * reach * 0.17);
+            int tall = reach / 3 + i % 3 * 18;
+            int sway = (int) (Math.sin(age * 0.25 + i) * 30);
+            for (int layer = 0; layer < 2; layer++) { // purple outside, black inside
+                g.setColor(layer == 0 ? purple : black);
+                for (int s = 0; s <= 24; s++) {
+                    double at = s / 24.0;
+                    int size = (int) ((1 - at) * (layer == 0 ? 15 : 9)) + 2 - layer;
+                    int px = curve(bx, bx + sway, bx - sway / 2, at);
+                    int py = curve(by, by - tall * 2 / 3, by - tall, at);
+                    g.fillOval(px - size / 2, py - size / 2, size, size);
+                }
+            }
+        }
+
+        // 5. small lights drifting up
+        for (int i = 0; i < 30; i++) {
+            int rise = (age * 3 + i * 29) % 110;
+            int px = x - reach + (i * 67) % (reach * 2);
+            int size = Math.max(2, 6 - rise / 22);
+            g.setColor(i % 4 == 0 ? Color.WHITE : new Color(200, 140, 255));
+            g.fillOval(px, floor - rise, size, size);
+        }
+
+        for (Unit e : enemies) { // enemies stand on top, lit purple
+            Image img = LIT.computeIfAbsent(e.getName(), n -> {
+                Image raw = SpriteLoader.load(e.getSpriteFolder() + n + ".png");
+                return raw == null ? null : toShadow(raw);
+            });
+            if (img == null) continue;
+            drawFeet(g, img, e.getX() + 30, e.getY() + 60,
+                    (double) e.getSpriteHeight() / img.getHeight(null));
+        }
     }
 
     // cracks from (x, y), black space inside, broken glass floating out

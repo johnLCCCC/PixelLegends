@@ -249,7 +249,6 @@ public class BattlePanel extends JPanel {
             drawScene(g);
             drawWaveBanner(g);
             drawDefeatBanner(g);
-            drawAwakenBanner(g);
             return;
         }
 
@@ -331,8 +330,17 @@ public class BattlePanel extends JPanel {
         List<Unit> units = new ArrayList<>(battle.getHeroes());
         units.addAll(battle.getEnemies());
         units.sort(Comparator.comparingInt(Unit::getDrawY));
-        for (Unit u : units) drawUnit(field, u);
-        for (Unit u : units) drawShot(field, u);
+        for (Unit u : units) {
+            if (battle.getAwakenTimer() > 0 && u instanceof entity.Warlord) continue;
+            boolean dragon = u instanceof entity.Warlord
+                    && ((entity.Warlord) u).isAwakened() && u.isAlive();
+            if (dragon) AwakenEffect.drawAura(field, u, false); // behind him
+            drawUnit(field, u);
+            if (dragon) AwakenEffect.drawAura(field, u, true);  // in front
+        }
+
+        for (Unit u : units) drawShot(field, u); 
+
         for (Enemy e : battle.getEnemies()) {
             if (e.getGemTimer() == 0) continue;
             field.setFont(util.GameFont.of( Font.BOLD, 18));
@@ -343,6 +351,12 @@ public class BattlePanel extends JPanel {
         if (!anosStop) { // Anos is drawn later, so he keeps his colors
             SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
         }
+
+        if (battle.getAwakenTimer() > 0) {
+            AwakenEffect.draw(field, battle.getEnemies().get(0),
+                    AwakenEffect.TICKS - battle.getAwakenTimer());
+        }
+
         field.dispose();
 
         if (picture != null) { // time stop: gray wave from Julius, only he keeps his color
@@ -966,19 +980,5 @@ public class BattlePanel extends JPanel {
         playButton.setEnabled(!inRaid);
         storageButton.setEnabled(!inRaid);
         leaveButton.setVisible(inRaid);
-    }
-
-    private void drawAwakenBanner(Graphics g) {
-        int t = battle.getAwakenTimer();
-        if (t == 0) return;
-
-        g.setColor(new Color(90, 10, 20, 220));
-        g.fillRect(0, 145, getWidth(), 55);
-        drawCentered(g, "THE WARLORD AWAKENS", 183, 30, new Color(255, 210, 80));
-
-        if (t > 52) { // white flash at the start
-            g.setColor(new Color(255, 255, 255, (t - 52) * 25));
-            g.fillRect(0, 0, getWidth(), getHeight());
-        }
     }
 }

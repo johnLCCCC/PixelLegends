@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import ui.SpecialEffects;
+import ui.AwakenEffect;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;
@@ -275,7 +276,7 @@ public class BattleManager {
         for (Hero h : heroes) {
             if (h.isAlive()) h.healPercent(30);
         }
-        awakenTimer = 60; // about 2 seconds
+        awakenTimer = AwakenEffect.TICKS; // about 3 seconds
     }
 
     public int getWaveBonus() { return waveBonus; }
@@ -306,7 +307,7 @@ public class BattleManager {
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
-        if (awakenTimer > 40) return awakenTimer % 2 == 0 ? 5 : -5;
+        if (awakenTimer > 0) return AwakenEffect.shake(AwakenEffect.TICKS - awakenTimer);
         if (shakeTimer == 0 || shakeTimer > 6) return 0; // waits for the hit to land
         return shakeTimer % 2 == 0 ? 5 : -5;
     }
