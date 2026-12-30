@@ -8,17 +8,19 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import util.SpriteLoader;
 
 // Frieren (Divine): Zoltraak
 public class FrierenEffect {
-    public static final int HIT = 80;          // when the damage lands
+    public static final int HIT = 96;          // when the damage lands
     public static final int TICKS = HIT + 16;  // BattleManager hits 16 ticks before the end
 
     private static final Image HERO = SpriteLoader.load("assets/heroes/Frieren.png");
     private static final Image SHEET = SpriteLoader.load("assets/effects/frieren.png");
+    private static final Image CIRCLE = SpriteLoader.load("assets/effects/frierenCircle.png");
 
     // left, top, right, bottom inside frieren.png
     private static final int[][] FRAMES = {
@@ -31,13 +33,7 @@ public class FrierenEffect {
     };
 
     private static final Color BLUE = new Color(90, 190, 255);
-    private static final Color GOLD = new Color(255, 215, 110);
-
-    // circles behind her: x and y from her middle, then size
-    private static final int[][] CIRCLES = {
-        {-55, -75, 34}, {35, -125, 30}, {-70, 30, 26},
-        {105, -90, 24}, {-20, -160, 22}, {95, 85, 26}
-    };
+    private static final Color NAVY = new Color(5, 15, 50);
 
     public static void draw(Graphics g, Unit me, List<? extends Unit> enemies, int age) {
         if (HERO == null || SHEET == null) return;
@@ -46,103 +42,245 @@ public class FrierenEffect {
             return;
         }
 
-        // her staff tip, where the magic comes out
         int h = me.getSpriteHeight();
         int w = HERO.getWidth(null) * h / HERO.getHeight(null);
-        int x = me.getX() + 30, y = me.getY() + 15;
-        int staffX = x - w / 2 + w * 63 / 65;
-        int staffY = me.getY() + 60 - h + h * 17 / 51;
+        int x = me.getX() + 30, y = me.getY() + 15, feet = me.getY() + 60;
+        int staffX = x - w / 2 + w * 63 / 65;   // where the magic comes out
+        int staffY = feet - h + h * 17 / 51;
 
-        int endX = 0, endY = 0;
+        int endX = 0, endY = 0, floor = 0;
         for (Unit e : enemies) {
             endX += e.getX() + 30;
             endY += e.getY() + 60 - e.getSpriteHeight() / 2;
+            floor = Math.max(floor, e.getY() + 60);
         }
         endX /= enemies.size();
         endY /= enemies.size();
         int t = age - HIT; // below 0 = before the hit
-
-        if (t < 0) {
-            g.setColor(new Color(0, 5, 30, Math.min(120, (age - 19) * 15)));
-            g.fillRect(-20, -20, 740, 490);
-        }
-
-        // magic circles open one by one, then close after the beam
-        for (int i = 0; i < CIRCLES.length; i++) {
-            int open = age - (22 + i * 5);
-            if (open < 0) continue;
-            int r = CIRCLES[i][2] * Math.min(6, open + 1) / 6;
-            if (t > 6) r -= (t - 6) * 5;
-            drawCircle(g, x + CIRCLES[i][0], y + CIRCLES[i][1], r, age * (i % 2 == 0 ? 0.1 : -0.1));
-        }
-
-        if (t < 0) { // draw her again so the dark doesn't hide her
-            g.drawImage(HERO, x - w / 2, me.getY() + 60 - h, w, h, null);
-            drawMana(g, x, me.getY() + 60, age);
-        }
-
-        // thin beams fire from the circles
-        if (age >= 52 && age < 72) {
-            for (int i = 0; i < CIRCLES.length; i++) {
-                int shot = (age - 52 - i * 2) % 8;
-                if (age < 52 + i * 2 || shot > 3) continue;
-                Unit e = enemies.get(i % enemies.size());
-                int tx = e.getX() + 30, ty = e.getY() + 60 - e.getSpriteHeight() / 2;
-                drawRay(g, x + CIRCLES[i][0], y + CIRCLES[i][1], tx, ty, 9 - shot * 2);
-                drawSparks(g, tx, ty, 8 + shot * 9, 5);
-            }
-        }
-
         double angle = Math.atan2(endY - staffY, endX - staffX);
         int reach = (int) Math.hypot(endX - staffX, endY - staffY);
 
-        if (age < 66) {        // the orb grows on her staff
-            double size = Math.min(1.6, (age - 19) * 0.05) + (age % 4 < 2 ? 0.15 : 0);
-            drawOrb(g, staffX + 8, staffY, size);
-        } else if (age < 72) { // thin aiming beam
-            drawBeam(g, 1, staffX, staffY, angle, reach + 250, 1.6);
-        } else if (t < 0) {    // the big one shoots out
-            int length = (reach + 280) * Math.min(8, age - 71) / 8;
-            drawBeam(g, age < 75 ? 2 : 3, staffX, staffY, angle, length, age % 4 < 2 ? 3.6 : 3.2);
-        } else if (t >= 3 && t < 8) {
-            drawBeam(g, 3, staffX, staffY, angle, reach + 280, age % 4 < 2 ? 3.6 : 3.2);
-        } else if (t >= 8 && t < 12) {
-            drawBeam(g, 4, staffX, staffY, angle, reach + 280, 3);
-        } else if (t >= 12) {
-            drawBeam(g, 5, staffX, staffY, angle, reach + 280, 2.5);
+        // 1. the sky turns to night
+        g.setColor(new Color(4, 8, 32, t < 8 ? Math.min(190, (age - 19) * 20) : 190 - (t - 8) * 20));
+        g.fillRect(-20, -20, 740, 490);
+        for (int i = 0; i < 90 && i < (age - 20) * 5; i++) {
+            if ((age + i) % 9 == 0) continue; // twinkle
+            g.setColor(new Color(220, 240, 255));
+            g.fillRect(scatter(i, 700), scatter(i + 500, 260), 1 + i % 3, 1 + i % 3);
         }
 
-        if (t < 0) return;
+        g.setColor(new Color(190, 220, 255, 35)); // moon with a soft halo
+        g.fillOval(560, 25, 90, 90);
+        g.setColor(new Color(235, 245, 255, 210));
+        g.fillOval(580, 45, 50, 50);
 
-        if (t < 3) { // white flash with black shapes
-            g.setColor(t < 1 ? Color.WHITE : BLUE);
-            g.fillRect(-20, -20, 740, 490);
-            drawShadow(g, HERO, me);
-            for (Unit e : enemies) {
-                drawShadow(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e);
-            }
+        if (t >= 0 && t < 6) { // impact frames: white, navy, blue
+            drawImpactFrame(g, me, enemies, staffX, staffY, endX, endY, t);
             return;
         }
 
-        for (int ring = 0; ring < 3; ring++) { // shockwaves
-            int r = (t - 2) * 26 - ring * 40;
-            if (r <= 0) continue;
-            g.setColor(new Color(200, 240, 255, Math.max(0, 230 - t * 15)));
-            for (int k = 0; k < 4; k++) {
-                g.drawOval(endX - r - k, endY - r * 3 / 5 - k, (r + k) * 2, (r * 3 / 5 + k) * 2);
+        // 2. mana unsealed: a pillar and rings around her
+        if (age < 40) {
+            int wide = 70 * Math.min(6, age - 19) / 6 * Math.min(8, 40 - age) / 8;
+            g.setColor(new Color(120, 200, 255, 60));
+            g.fillRect(x - wide, -20, wide * 2, feet + 20);
+            g.setColor(new Color(120, 200, 255, 120));
+            g.fillRect(x - wide / 2, -20, wide, feet + 20);
+            g.setColor(new Color(230, 250, 255, 210));
+            g.fillRect(x - wide / 6, -20, wide / 3, feet + 20);
+            for (int k = 0; k < 3; k++) {
+                int r = (age * 14 + k * 60) % 180;
+                drawRing(g, x, feet, r, r / 4, new Color(180, 230, 255, 255 - r));
             }
         }
-        for (Unit e : enemies) {
-            drawSparks(g, e.getX() + 30, e.getY() + 60 - e.getSpriteHeight() / 2, t * 9, 9 - t / 2);
+
+        // 3. nine circles appear one by one in an arc
+        for (int i = 0; i < 9 && t < 12; i++) {
+            int open = age - (36 + i * 3);
+            if (open < 0) continue;
+            double a = Math.toRadians(165 + i * 22);
+            int cx = x + 15 + (int) (Math.cos(a) * 125);
+            int cy = y - 10 + (int) (Math.sin(a) * 120);
+            int r = (26 + i % 2 * 7) * Math.min(4, open + 1) / 4;
+            if (t >= 6) { // shatter into shards
+                for (int k = 0; k < 7; k++) {
+                    double b = k * Math.PI * 2 / 7 + i;
+                    int far = 8 + (t - 5) * 9;
+                    int px = cx + (int) (Math.cos(b) * far);
+                    int py = cy + (int) (Math.sin(b) * far) + (t - 6) * (t - 6);
+                    g.setColor(k % 2 == 0 ? Color.WHITE : BLUE);
+                    g.fillPolygon(new int[]{px, px + 7, px + 2}, new int[]{py - 6, py, py + 7}, 3);
+                }
+                continue;
+            }
+            drawCircle(g, cx, cy, r, age * (i % 2 == 0 ? 0.1 : -0.1), true);
+
+            // they all fire thin shots
+            if (age >= 66 && age < 80 && (age + i) % 4 < 2) {
+                Unit e = enemies.get(i % enemies.size());
+                int tx = e.getX() + 30, ty = e.getY() + 60 - e.getSpriteHeight() / 2;
+                drawRay(g, cx, cy, tx, ty);
+                drawCircle(g, tx, ty, 14 + (age + i) % 4 * 8, age * 0.2, true); // small circle on the hit
+                drawGlint(g, tx, ty, 34 - (age + i) % 4 * 6);
+            }
         }
-        drawPetals(g, endX, endY, t);
+
+        if (t < 8) { // draw her again so the dark doesn't hide her
+            g.drawImage(HERO, x - w / 2, feet - h, w, h, null);
+        }
+
+        // 4. the giant Zoltraak
+        if (age >= 80 && t < 0) {
+            int length = (reach + 300) * Math.min(6, age - 79) / 6;
+            drawBeam(g, age < 83 ? 2 : 3, staffX, staffY, angle, length, age % 4 < 2 ? 3.6 : 3.2);
+        } else if (t >= 6 && t < 9) {
+            drawBeam(g, 4, staffX, staffY, angle, reach + 300, 3);
+        } else if (t >= 9 && t < 12) {
+            drawBeam(g, 5, staffX, staffY, angle, reach + 300, 2.5);
+        }
+
+        if (age >= 83 && t < 0) { // two smooth ribbons spiraling around the beam
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.translate(staffX, staffY);
+            g2.rotate(angle);
+            g2.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int side = -1; side <= 1; side += 2) {
+                g2.setColor(side < 0 ? Color.WHITE : BLUE);
+                for (int d = 40; d < reach + 200; d += 10) {
+                    g2.drawLine(d, (int) (side * Math.sin(d * 0.045 - age * 0.9) * 70),
+                            d + 10, (int) (side * Math.sin((d + 10) * 0.045 - age * 0.9) * 70));
+                }
+            }
+            g2.dispose();
+        }
+
+        // three barrel circles the beam goes through
+        for (int k = 0; k < 3 && t < 0; k++) {
+            int open = age - (68 + k * 3);
+            if (open < 0) continue;
+            int far = 45 + k * 55 + k * k * 5;
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.translate(staffX + Math.cos(angle) * far, staffY + Math.sin(angle) * far);
+            g2.rotate(angle);
+            g2.scale(0.3, 1); // seen from the side
+            drawCircle(g2, 0, 0, (38 + k * 18) * Math.min(4, open + 1) / 4, age * 0.15, true);
+            g2.dispose();
+        }
+
+        if (age >= 66 && age < 80) { // the orb grows on her staff
+            drawOrb(g, staffX + 8, staffY, (age - 65) * 0.12 + (age % 4 < 2 ? 0.15 : 0));
+            g.setColor(new Color(220, 245, 255)); // crackling around the orb
+            for (int i = 0; i < 6; i++) {
+                double a = i * Math.PI / 3 + age * 1.7;
+                int mx = staffX + 8 + (int) (Math.cos(a) * 28), my = staffY + (int) (Math.sin(a) * 28);
+                g.drawLine(staffX + 8, staffY, mx, my);
+                g.drawLine(mx, my, staffX + 8 + (int) (Math.cos(a + 0.5) * 50),
+                        staffY + (int) (Math.sin(a + 0.5) * 50));
+            }
+        }
+
+        if (t < 6) return;
+
+        // 5. a flower field blooms out from the enemies, petals rise
+        for (int ring = 0; ring < 3; ring++) {
+            int r = (t - 5) * 40 - ring * 50;
+            if (r > 0) drawRing(g, endX, floor, r, r / 4,
+                    new Color(200, 240, 255, Math.max(0, 230 - t * 14)));
+        }
+        drawFlowers(g, endX, floor, t - 6);
+        for (int i = 0; i < 70; i++) {
+            int px = (i * 97 + t * 7) % 700;
+            int py = Math.floorMod(i * 53 + 420 - t * (6 + i % 3 * 4), 430);
+            g.setColor(i % 3 == 0 ? Color.WHITE : new Color(150, 200, 255));
+            g.fillOval(px, py, 7, 4);
+        }
+    }
+
+    // a messy but fixed number from 0 to max - 1, so stars and flowers look random
+    private static int scatter(int i, int max) {
+        return Math.floorMod((i + 1) * 0x9E3779B1, 100003) % max;
+    }
+
+    // polished impact frames: white, navy, blue, t goes 0 to 5
+    private static void drawImpactFrame(Graphics g, Unit me, List<? extends Unit> enemies,
+                                        int sx, int sy, int x, int y, int t) {
+        int frame = t / 2;
+        Color back = frame == 0 ? Color.WHITE : frame == 1 ? NAVY : BLUE;
+        Color fore = frame == 1 ? Color.WHITE : NAVY;
+        Color accent = frame == 0 ? BLUE : frame == 1 ? new Color(40, 120, 230) : Color.WHITE;
+        g.setColor(back);
+        g.fillRect(-20, -20, 740, 490);
+
+        for (int i = 0; i < 80; i++) { // speed lines, they jump every tick
+            double a = i * Math.PI / 40 + t * 0.03;
+            double thin = 0.004 + scatter(i + t * 7, 4) * 0.004;
+            int far = 110 + scatter(i + t * 13, 150);
+            g.setColor(i % 4 == 0 ? accent : fore);
+            g.fillPolygon(
+                    new int[]{x + (int) (Math.cos(a) * far), x + (int) (Math.cos(a - thin) * 900),
+                              x + (int) (Math.cos(a + thin) * 900)},
+                    new int[]{y + (int) (Math.sin(a) * far), y + (int) (Math.sin(a - thin) * 900),
+                              y + (int) (Math.sin(a + thin) * 900)}, 3);
+        }
+
+        // the beam as one hard shape
+        double angle = Math.atan2(y - sy, x - sx);
+        int dx = (int) (-Math.sin(angle) * 55), dy = (int) (Math.cos(angle) * 55);
+        int farX = x + (int) (Math.cos(angle) * 500), farY = y + (int) (Math.sin(angle) * 500);
+        g.setColor(accent);
+        g.fillPolygon(new int[]{sx, farX + dx, farX - dx}, new int[]{sy, farY + dy, farY - dy}, 3);
+
+        drawStar(g, x, y, 230 + t * 16, t, fore);   // jagged burst on the hit
+        drawStar(g, x, y, 195 + t * 14, t, back);
+
+        // four-point glint
+        int len = 330 - t * 25;
+        g.setColor(accent);
+        g.fillPolygon(new int[]{x - len, x, x + len, x}, new int[]{y, y - 9, y, y + 9}, 4);
+        g.fillPolygon(new int[]{x, x + 9, x, x - 9}, new int[]{y - len, y, y + len, y}, 4);
+
+        drawSolid(g, HERO, me, fore);
+        for (Unit e : enemies) {
+            drawSolid(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e, fore);
+        }
+    }
+
+    private static void drawStar(Graphics g, int x, int y, int r, int turn, Color color) {
+        int[] px = new int[28], py = new int[28];
+        for (int i = 0; i < 28; i++) {
+            double a = i * Math.PI / 14 + turn * 0.11;
+            int far = i % 2 == 0 ? r - scatter(i + turn, 40) : r / 2;
+            px[i] = x + (int) (Math.cos(a) * far);
+            py[i] = y + (int) (Math.sin(a) * far * 0.7);
+        }
+        g.setColor(color);
+        g.fillPolygon(px, py, 28);
+    }
+
+    // blue flowers, the ones near (x, floor) open first
+    private static void drawFlowers(Graphics g, int x, int floor, int t) {
+        for (int i = 0; i < 170; i++) {
+            int px = scatter(i, 700);
+            int py = floor - 15 + scatter(i + 900, Math.max(20, 460 - floor));
+            int s = Math.min(5, t * 2 - Math.abs(px - x) / 60);
+            if (s <= 0) continue;
+            g.setColor(new Color(40, 120, 90));
+            g.fillRect(px, py, 2, 9);
+            g.setColor(i % 5 == 0 ? Color.WHITE : new Color(90, 150, 255));
+            g.fillOval(px - s, py - s / 2, s, s);
+            g.fillOval(px + 2, py - s / 2, s, s);
+            g.fillOval(px + 1 - s / 2, py - s, s, s);
+            g.fillOval(px + 1 - s / 2, py + 1, s, s);
+            g.setColor(new Color(255, 230, 130));
+            g.fillRect(px - 1, py - 1, 4, 4);
+        }
     }
 
     // close-up: Frieren, a huge circle, then the name, t goes 0 to 19
     private static void drawScene(Graphics g, int t) {
         g.setColor(new Color(8, 12, 36));
         g.fillRect(-20, -20, 740, 490);
-        drawCircle(g, 200, 230, 40 + Math.min(t, 10) * 12, t * 0.08);
+        drawCircle(g, 200, 230, 60 + Math.min(t, 10) * 14, t * 0.08, true);
 
         for (int i = 0; i < 36; i++) { // mana drifting up
             int rise = (t * 12 + i * 41) % 380;
@@ -177,45 +315,35 @@ public class FrierenEffect {
         }
     }
 
-    private static void drawCircle(Graphics g, int x, int y, int r, double spin) {
-        if (r < 6) return;
+    // her magic circle sprite, light = the bright half of the picture
+    private static void drawCircle(Graphics g, int x, int y, int r, double spin, boolean light) {
+        if (r < 6 || CIRCLE == null) return;
+        int left = light ? 746 : 42;
         Graphics2D g2 = (Graphics2D) g.create();
-        g2.setStroke(new BasicStroke(Math.max(2, r / 14)));
-        g2.setColor(BLUE);
-        g2.drawOval(x - r, y - r, r * 2, r * 2);
-        g2.setColor(Color.WHITE);
-        g2.drawOval(x - r * 4 / 5, y - r * 4 / 5, r * 8 / 5, r * 8 / 5);
-        g2.setColor(GOLD);
-        g2.drawOval(x - r / 2, y - r / 2, r, r);
-        g2.setColor(new Color(190, 235, 255));
-        for (int i = 0; i < 6; i++) { // two triangles make a star
-            double a = spin + i * Math.PI / 3, b = a + Math.PI * 2 / 3;
-            g2.drawLine(x + (int) (Math.cos(a) * r * 4 / 5), y + (int) (Math.sin(a) * r * 4 / 5),
-                    x + (int) (Math.cos(b) * r * 4 / 5), y + (int) (Math.sin(b) * r * 4 / 5));
-        }
-        g2.setColor(Color.WHITE);
-        for (int i = 0; i < 16; i++) { // rune blocks
-            double a = -spin + i * Math.PI / 8;
-            g2.fillRect(x + (int) (Math.cos(a) * r * 9 / 10) - 2,
-                    y + (int) (Math.sin(a) * r * 9 / 10) - 2, 4, 4);
-        }
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.translate(x, y);
+        g2.setColor(new Color(20, 90, 200, 70)); // soft glow so it shows on the night sky
+        g2.fillOval(-r, -r, r * 2, r * 2);
+        g2.rotate(spin);
+        g2.drawImage(CIRCLE, -r, -r, r, r, left, 42, left + 620, 662, null);
         g2.dispose();
     }
 
-    private static void drawMana(Graphics g, int x, int floor, int age) {
-        for (int i = 0; i < 28; i++) {
-            int rise = (age * 5 + i * 37) % 130;
-            g.setColor(i % 4 == 0 ? Color.WHITE : BLUE);
-            g.fillRect(x - 50 + (i * 29) % 100, floor - rise, 4, 12 - rise / 14);
-        }
+    private static void drawRing(Graphics g, int x, int y, int rx, int ry, Color color) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setStroke(new BasicStroke(5));
+        g2.setColor(color);
+        g2.drawOval(x - rx, y - ry, rx * 2, ry * 2);
+        g2.dispose();
     }
 
-    private static void drawRay(Graphics g, int x1, int y1, int x2, int y2, int width) {
+    private static void drawRay(Graphics g, int x1, int y1, int x2, int y2) {
         Graphics2D g2 = (Graphics2D) g.create();
-        g2.setStroke(new BasicStroke(width + 4));
+        g2.setStroke(new BasicStroke(9));
         g2.setColor(BLUE);
         g2.drawLine(x1, y1, x2, y2);
-        g2.setStroke(new BasicStroke(Math.max(1, width / 2)));
+        g2.setStroke(new BasicStroke(3));
         g2.setColor(Color.WHITE);
         g2.drawLine(x1, y1, x2, y2);
         g2.dispose();
@@ -244,52 +372,32 @@ public class FrierenEffect {
         g2.dispose();
     }
 
-    private static void drawSparks(Graphics g, int x, int y, int far, int size) {
-        if (size < 2) return;
-        for (int i = 0; i < 12; i++) {
-            double a = i * Math.PI / 6 + 0.2;
-            g.setColor(i % 3 == 0 ? Color.WHITE : BLUE);
-            g.fillRect(x + (int) (Math.cos(a) * far), y + (int) (Math.sin(a) * far), size, size);
-        }
+    // a thin four-point twinkle
+    private static void drawGlint(Graphics g, int x, int y, int len) {
+        g.setColor(Color.WHITE);
+        g.fillPolygon(new int[]{x - len, x, x + len, x}, new int[]{y, y - 4, y, y + 4}, 4);
+        g.fillPolygon(new int[]{x, x + 4, x, x - 4}, new int[]{y - len, y, y + len, y}, 4);
     }
 
-    // blue flower petals drifting down
-    private static void drawPetals(Graphics g, int x, int y, int t) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        float alpha = Math.max(0.2f, Math.min(1f, (16 - t) / 6f));
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-        for (int i = 0; i < 60; i++) {
-            double a = i * 2.4;
-            int far = 20 + (i * 37) % 130 + t * (5 + i % 4 * 2);
-            int px = x + (int) (Math.cos(a) * far) + (int) (Math.sin((t + i) * 0.5) * 8);
-            int py = y + (int) (Math.sin(a) * far * 0.7) + t * t / 6;
-            int s = 4 + i % 3 * 2;
-            g2.setColor(i % 4 == 0 ? Color.WHITE : new Color(90, 140, 255));
-            g2.fillPolygon(new int[]{px - s, px, px + s, px},
-                    new int[]{py, py - s / 2, py, py + s / 2}, 4);
-        }
-        g2.dispose();
-    }
-
-    // a black copy of a sprite, standing where the unit stands
-    private static void drawShadow(Graphics g, Image img, Unit u) {
+    // a one-color copy of a sprite, standing where the unit stands
+    private static void drawSolid(Graphics g, Image img, Unit u, Color color) {
         if (img == null) return;
         int h = u.getSpriteHeight();
         int w = img.getWidth(null) * h / img.getHeight(null);
-        BufferedImage black = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D b = black.createGraphics();
+        BufferedImage copy = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D b = copy.createGraphics();
         b.drawImage(img, 0, 0, w, h, null);
         b.setComposite(AlphaComposite.SrcIn);
-        b.setColor(Color.BLACK);
+        b.setColor(color);
         b.fillRect(0, 0, w, h);
         b.dispose();
-        g.drawImage(black, u.getX() + 30 - w / 2, u.getY() + 60 - h, null);
+        g.drawImage(copy, u.getX() + 30 - w / 2, u.getY() + 60 - h, null);
     }
 
     // rumble while the circles fire, hard slam on the hit
     public static int shake(int age) {
-        int power = age >= 52 && age < 72 ? 2
-                : age >= 72 && age < HIT ? 4
+        int power = age >= 66 && age < 80 ? 2
+                : age >= 80 && age < HIT ? 4
                 : age >= HIT && age < HIT + 14 ? HIT + 16 - age : 0;
         return age % 2 == 0 ? power : -power;
     }

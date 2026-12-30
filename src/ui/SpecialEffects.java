@@ -1758,16 +1758,13 @@ public class SpecialEffects {
         int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
         if (age >= 66 && t < 0) {
             double done = Math.min(1, (age - 65) / 9.0);
-            int tip = (int) (floor * done * done);
-            g.drawImage(fx.sheet, endX - w / 2, tip - h, w, h, null);
+            int tip = (int) ((floor + h / 2) * done * done); // ends half underground
+            drawPlanted(g, fx.sheet, endX, floor, tip);
 
-            if (age >= 74 && age < 80) { // impact frames: white, black, purple
+            if (age >= 74 && age < 80) { // impact frames
                 drawImpactFrame(g, fx, enemies, endX, floor, (age - 74) / 2);
-            } else if (age >= 80) {      // circle shockwave on the floor
-                int s = age - 80;
-                drawMagicCircle(g, endX, floor, 60 + s * 30, age * 0.2,
-                        new Color(225, 180, 255, 255 - s * 28));
-                drawSparks(g, endX, floor - 40, 40 + s * 18, purple);
+            } else if (age >= 80) {      // shockwave after it lands
+                drawGroundWave(g, endX, floor, age - 80);
             }
             return;
         }
@@ -1782,11 +1779,11 @@ public class SpecialEffects {
         int gap = t < 8 ? (t - 3) * 7 : t < 11 ? 34 : Math.max(0, 34 - (t - 10) * 12);
         if (gap > 0) drawShatter(g, endX, endY, gap, t);
 
-        // the sword fades away
+        // the sword stays in the ground, then fades
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
-                Math.max(0f, 1f - (t - 4) / 12f)));
-        g2.drawImage(fx.sheet, endX - w / 2, floor - h, w, h, null);
+                Math.min(1f, Math.max(0f, 1f - (t - 10) / 6f))));
+        drawPlanted(g2, fx.sheet, endX, floor, floor + h / 2);
         g2.dispose();
 
         // three circle shockwaves
@@ -1805,10 +1802,44 @@ public class SpecialEffects {
         drawImpact(g, fx, enemies, t);
     }
 
+    // only the part of the sword above the floor shows
+    private static void drawPlanted(Graphics g, Image img, int x, int floor, int tip) {
+        int h = 520, w = img.getWidth(null) * h / img.getHeight(null);
+        Graphics clip = g.create();
+        clip.clipRect(-20, -20, 740, floor + 20);
+        clip.drawImage(img, x - w / 2, tip - h, w, h, null);
+        clip.dispose();
+    }
+
+    // cracks, rings and flying dirt, s goes 0 to 7
+    private static void drawGroundWave(Graphics g, int x, int floor, int s) {
+        Color purple = new Color(170, 60, 255);
+        drawCracks(g, x, floor, Math.min(140, 40 + s * 25), purple);
+        g.setColor(new Color(8, 0, 16)); // the hole around the blade
+        g.fillOval(x - 34, floor - 7, 68, 14);
+
+        for (int ring = 0; ring < 3; ring++) {
+            int r = 30 + s * 40 - ring * 35;
+            if (r <= 0) continue;
+            g.setColor(new Color(200, 120, 255, Math.max(0, 240 - s * 28)));
+            for (int k = 0; k < 5; k++) {
+                g.drawOval(x - r - k, floor - r / 4 - k, (r + k) * 2, r / 2 + k * 2);
+            }
+        }
+
+        for (int i = 0; i < 30; i++) { // dirt flies up, then falls
+            int px = x + ((i * 47) % 40 - 20) * (s + 1);
+            int py = floor - (s + 1) * (10 + i % 5 * 4) + s * s * 2;
+            int size = 4 + i % 3 * 4;
+            g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? purple : new Color(45, 20, 70));
+            g.fillRect(px, py, size, size);
+        }
+    }
+
     // a circle that splits in two once the sword tip reaches it
     private static void drawBreakingCircle(Graphics g, int x, int y, int r, double spin,
                                            Color c, int age, int floor) {
-        double b = age - (65 + 9 * Math.sqrt(Math.max(0, y) / (double) floor));
+        double b = age - (65 + 9 * Math.sqrt(Math.max(0, y) / (floor + 260.0)));
         if (age < 66 || b < 0) {
             drawMagicCircle(g, x, y, r, spin, c);
             return;
@@ -1846,8 +1877,8 @@ public class SpecialEffects {
         }
 
         int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
-        g.drawImage(LIT.computeIfAbsent("hit" + frame, n -> tint(fx.sheet, fore)),
-                x - w / 2, floor - h, w, h, null);
+        drawPlanted(g, LIT.computeIfAbsent("hit" + frame, n -> tint(fx.sheet, fore)),
+                x, floor, floor + h / 2);
 
         for (Unit e : enemies) {
             Image img = LIT.computeIfAbsent(e.getName() + "hit" + frame,
