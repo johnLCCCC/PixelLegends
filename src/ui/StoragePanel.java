@@ -27,7 +27,9 @@ public class StoragePanel extends JPanel {
         this.player = player;
         setLayout(new BorderLayout(8, 8));
         setBackground(BG);
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        setBorder(BorderFactory.createCompoundBorder(
+                new PixelBorder(new Color(106, 168, 255)), // blue
+                BorderFactory.createEmptyBorder(6, 6, 6, 6))); // space inside the frame
 
         CardLayout cards = new CardLayout();
         JPanel pages = new JPanel(cards);
@@ -105,7 +107,7 @@ public class StoragePanel extends JPanel {
         }
 
         // FlowLayout stops the cards from stretching
-        JPanel gridHolder = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
+        JPanel gridHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 4));
         gridHolder.setOpaque(false);
         gridHolder.add(grid);
 
@@ -117,7 +119,7 @@ public class StoragePanel extends JPanel {
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(null);
         scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0));
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(0, 0)); // hidden
         scroll.getVerticalScrollBar().setUnitIncrement(16); // smoother scrolling
         left.add(scroll, BorderLayout.CENTER);
 

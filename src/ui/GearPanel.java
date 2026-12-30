@@ -61,7 +61,7 @@ public class GearPanel extends JPanel {
                 JScrollPane scroll = new JScrollPane(holder);
                 scroll.getVerticalScrollBar().setUnitIncrement(16);
                 scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-                scroll.getVerticalScrollBar().setPreferredSize(new Dimension(8, 0)); // thinner
+                scroll.getVerticalScrollBar().setPreferredSize(new Dimension(0, 0)); // hidden
                 scroll.setBorder(null);
                 content = scroll;
             }

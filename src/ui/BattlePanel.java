@@ -479,10 +479,32 @@ public class BattlePanel extends JPanel {
                     + "  |  PWR " + player.getTeamPower(), 60, 12, Color.LIGHT_GRAY);
         }
 
-        g.setFont(util.GameFont.of( Font.BOLD, 18));
-        g.setColor(Color.WHITE);
-        g.drawString("Gems: " + player.getGems(), 560, 35);
+        drawGemCounter(g);
 
+    }
+
+    // gold-framed box with a gem icon and the gem count
+    private void drawGemCounter(Graphics g) {
+        int x = 540, y = 18, w = 148, h = 36;
+
+        g.setColor(new Color(215, 175, 55)); // gold frame
+        g.fillRect(x, y, w, h);
+        g.setColor(new Color(60, 50, 110));
+        g.fillRect(x + 3, y + 3, w - 6, h - 6);
+
+        int cx = x + 22, cy = y + 18; // middle of the gem
+        int[] px = {cx - 6, cx + 6, cx + 11, cx, cx - 11};
+        int[] py = {cy - 10, cy - 10, cy - 3, cy + 11, cy - 3};
+        g.setColor(new Color(64, 216, 255));
+        g.fillPolygon(px, py, 5);
+        g.setColor(new Color(13, 10, 24)); // outline
+        g.drawPolygon(px, py, 5);
+        g.setColor(Color.WHITE); // shine
+        g.fillRect(cx - 5, cy - 7, 4, 4);
+
+        String text = String.format("%,d", player.getGems()); // 12,500
+        g.setFont(util.GameFont.of(Font.BOLD, 18));
+        g.drawString(text, x + w - 12 - g.getFontMetrics().stringWidth(text), y + 24);
     }
 
     private void drawCentered(Graphics g, String text, int y, int size, Color color) {

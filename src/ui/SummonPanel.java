@@ -42,6 +42,7 @@ public class SummonPanel extends JPanel {
     public SummonPanel(PlayerData player) {
         this.player = player;
         setLayout(new BorderLayout(0, 4));
+        setBorder(new PixelBorder(new Color(176, 108, 255))); // purple
         clearTimer.setRepeats(false);
 
         JPanel header = new JPanel(new BorderLayout());
@@ -53,6 +54,7 @@ public class SummonPanel extends JPanel {
         pool.setLayout(new BoxLayout(pool, BoxLayout.Y_AXIS));
         pool.setBackground(BG);
         poolScroll.getVerticalScrollBar().setUnitIncrement(16);
+        poolScroll.getVerticalScrollBar().setPreferredSize(new Dimension(0, 0)); // hidden
 
         center.setOpaque(false);
         center.add(results, "results");
@@ -129,7 +131,8 @@ public class SummonPanel extends JPanel {
         row.setOpaque(false);
         for (int i = 0; i < 3; i++) {
             Hero h = HeroPool.create(mythics.get((featured + i) % mythics.size()));
-            row.add(bigCard(h, h.getName(), "\u2605".repeat(h.getRarity().stars)));
+            row.add(bigCard(h, h.getName(),
+                    "<font face='Dialog'>" + "\u2605".repeat(h.getRarity().stars) + "</font>"));
         }
 
         JPanel banner = new JPanel(new BorderLayout(0, 10));
@@ -301,7 +304,7 @@ public class SummonPanel extends JPanel {
             for (String name : HeroPool.names(r)) {
                 boolean owned = player.find(name) != null;
                 JLabel item = card(
-                    owned ? name + " \u2713" : name,
+                    owned ? "<html>" + name + " <font face='Dialog'>\u2713</font></html>" : name,
                     faceIcon(name, 64, !owned),
                     11,
                     r.color,

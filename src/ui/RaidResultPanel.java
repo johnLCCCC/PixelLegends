@@ -18,8 +18,8 @@ public class RaidResultPanel extends JPanel {
         setLayout(new GridLayout(0, 1, 0, 6));
         setBackground(new Color(40, 32, 80));
         setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(215, 175, 55), 3),
-                BorderFactory.createEmptyBorder(5, 5, 10, 15)));
+                new PixelBorder(new Color(255, 240, 168)), // pale gold
+                BorderFactory.createEmptyBorder(0, 0, 5, 10)));
         setVisible(false);
     }
 

@@ -8,8 +8,8 @@ public class PlayPanel extends JPanel {
         setLayout(new GridLayout(4, 1, 0, 8));
         setBackground(new Color(40, 32, 80));
         setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(215, 175, 55), 3),
-                BorderFactory.createEmptyBorder(5, 5, 10, 5)));
+                new PixelBorder(new Color(79, 224, 200)), // teal
+                BorderFactory.createEmptyBorder(2, 2, 4, 2)));
 
         JLabel title = new JLabel("SELECT MODE", SwingConstants.CENTER);
         title.setForeground(new Color(255, 210, 80));

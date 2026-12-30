@@ -10,7 +10,6 @@ import javax.swing.*;
 import util.SpriteLoader;
 
 public class RaidPanel extends JPanel {
-    private static final Color GOLD = new Color(215, 175, 55);
     private static final Color GRAY = new Color(80, 75, 105);
     private static final Color RED = new Color(190, 50, 60);
     private static final Color BLUE = new Color(55, 130, 210);
@@ -36,7 +35,7 @@ public class RaidPanel extends JPanel {
         this.onStart = onStart;
         setLayout(null);
         setBackground(new Color(40, 32, 80));
-        setBorder(BorderFactory.createLineBorder(GOLD, 3));
+        setBorder(new PixelBorder(new Color(255, 90, 70))); // red
 
         place(label("RAIDS", new Color(255, 210, 80), 22), 0, 8, 640, 28);
         JButton close = button("X", RED);
