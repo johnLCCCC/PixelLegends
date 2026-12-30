@@ -342,7 +342,7 @@ public class SummonPanel extends JPanel {
             g.drawImage(img, 0, 0, size, size, sx, 0, sx + side, side, null);
         } else {
             g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, size / 2));
+            g.setFont(util.GameFont.of(Font.BOLD, size / 2));
             g.drawString(name.substring(0, 1), size / 3, size * 2 / 3);
         }
         if (dim) {
@@ -357,7 +357,7 @@ public class SummonPanel extends JPanel {
     private static JLabel text(String s, int size, Color color) {
         JLabel l = new JLabel(s, SwingConstants.CENTER);
         l.setForeground(color);
-        l.setFont(new Font("SansSerif", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 

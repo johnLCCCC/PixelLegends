@@ -98,7 +98,7 @@ public class StoragePanel extends JPanel {
             JButton card = heroCard(h, 36);
             card.setText("<html><center>" + h.getName() + "<br>Lv." + h.getLevel()
                     + "</center></html>");
-            card.setFont(new Font("Arial", Font.BOLD, 9));
+            card.setFont(util.GameFont.of(Font.BOLD, 9));
             card.setIconTextGap(1);
             card.setPreferredSize(new Dimension(72, 72)); // same as gear cards
             grid.add(card);
@@ -171,10 +171,13 @@ public class StoragePanel extends JPanel {
         JLabel portrait = label("", 12);
         portrait.setIcon(icon(h, 70));
 
+        JLabel stars = label("\u2605".repeat(h.getRarity().stars), 16);
+        stars.setFont(new Font("Dialog", Font.BOLD, 16)); // game font has no star
+
         JComponent[] items = {
             label(h.getName(), 20),
             portrait,
-            label("\u2605".repeat(h.getRarity().stars), 16),
+            stars,
             label("Lv." + h.getLevel() + "  " + h.getRole(), 14),
             label(h.getElement() + " | Gear " + h.getGearCount() + "/2", 13),
             label("HP: " + h.getMaxHp(), 14),
@@ -266,7 +269,7 @@ public class StoragePanel extends JPanel {
     private JLabel label(String text, int size) {
         JLabel l = new JLabel(text, SwingConstants.CENTER);
         l.setForeground(Color.WHITE);
-        l.setFont(new Font("SansSerif", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 

@@ -89,7 +89,7 @@ public class RaidResultPanel extends JPanel {
     private JLabel label(String text, Color color, int size) {
         JLabel l = new JLabel(text, SwingConstants.CENTER);
         l.setForeground(color);
-        l.setFont(new Font("Arial", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 

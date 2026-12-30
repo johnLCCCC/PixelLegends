@@ -177,13 +177,13 @@ public class UpgradePanel extends JPanel {
     private JLabel label(String text, Color color, int size) {
         JLabel l = new JLabel(text, SwingConstants.CENTER);
         l.setForeground(color);
-        l.setFont(new Font("Arial", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 
     private JButton button(String text, Color color) {
         JButton b = new JButton(text);
-        b.setFont(new Font("Arial", Font.BOLD, 12));
+        b.setFont(util.GameFont.of(Font.BOLD, 12));
         b.setBackground(color);
         b.setForeground(Color.WHITE);
         b.setContentAreaFilled(false);

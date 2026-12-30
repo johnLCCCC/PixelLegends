@@ -499,7 +499,7 @@ public class SpecialEffects {
         if (t >= 7) { // the word slams in, then shakes
             int size = Math.max(88, 190 - (t - 7) * 34);
             int shake = t >= 10 && t < 14 ? (t % 2 == 0 ? 6 : -6) : 0;
-            g.setFont(new Font("Arial", Font.BOLD, size));
+            g.setFont(util.GameFont.of( Font.BOLD, size));
             int tx = 525 - g.getFontMetrics().stringWidth("ARISE") / 2 + shake;
             g.setColor(new Color(150, 60, 255));
             g.drawString("ARISE", tx + 6, 336);
@@ -714,7 +714,7 @@ public class SpecialEffects {
 
         if (t >= 6) { // the name fades in, no shake
             int alpha = Math.min(255, (t - 5) * 40);
-            g.setFont(new Font("Arial", Font.BOLD, 34));
+            g.setFont(util.GameFont.of( Font.BOLD, 34));
             int tx = 540 - g.getFontMetrics().stringWidth("SOTEN KISSHUN") / 2;
             g.setColor(new Color(230, 140, 30, alpha));
             g.drawString("SOTEN KISSHUN", tx + 3, 363);
@@ -1372,7 +1372,7 @@ public class SpecialEffects {
                 g.setColor(Color.WHITE);
                 g.fillRect(endX + dx - 20, endY + dy - 3, 8, 8);
             }
-            g.setFont(new Font("Arial", Font.BOLD, 24));
+            g.setFont(util.GameFont.of( Font.BOLD, 24));
             for (int i = 0; i <= (age - 20) / 3; i++) { // one more word every 3 ticks
                 int tx = endX - 170 + i * 67 % 230;
                 int ty = endY - 75 - i * 31 % 50;

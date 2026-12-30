@@ -173,7 +173,7 @@ public class GearPanel extends JPanel {
         GearItem worn = h.getItem(slot);
         String text = worn == null ? (slot == 0 ? "Left" : "Right") : worn.type.label;
         JButton b = button("<html><center>" + text + "</center></html>", BG);
-        b.setFont(new Font("Arial", Font.BOLD, 9));
+        b.setFont(util.GameFont.of(Font.BOLD, 9));
         b.setBorder(BorderFactory.createLineBorder(
                 worn == null ? Color.GRAY : worn.type.rarity.color, 2));
 
@@ -230,7 +230,7 @@ public class GearPanel extends JPanel {
         salvage.addActionListener(e -> {
             if (salvage.getText().equals("SALVAGE")) {
                 int ore = selected.type.salvageOre + selected.getOreSpent() / 2;
-                salvage.setFont(new Font("Arial", Font.BOLD, 9));
+                salvage.setFont(util.GameFont.of(Font.BOLD, 9));
                 salvage.setText("<html><center>CONFIRM<br>+" + selected.type.salvageGems
                         + "g +" + ore + " ore</center></html>");
                 return;
@@ -285,7 +285,7 @@ public class GearPanel extends JPanel {
     private static JLabel label(String s, int size) {
         JLabel l = new JLabel(s, SwingConstants.CENTER);
         l.setForeground(Color.WHITE);
-        l.setFont(new Font("Arial", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 

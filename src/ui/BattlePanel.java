@@ -189,7 +189,7 @@ public class BattlePanel extends JPanel {
         JButton b = new JButton(text);
         b.setBounds(x, y, w, h);
         b.setMargin(new Insets(0, 0, 0, 0));
-        b.setFont(new Font("Arial", Font.BOLD, 11));
+        b.setFont(util.GameFont.of( Font.BOLD, 11));
         b.setBackground(color);
         b.setForeground(Color.WHITE);
         b.setContentAreaFilled(false);
@@ -299,7 +299,7 @@ public class BattlePanel extends JPanel {
         for (Unit u : units) drawShot(field, u);
         for (Enemy e : battle.getEnemies()) {
             if (e.getGemTimer() == 0) continue;
-            field.setFont(new Font("Arial", Font.BOLD, 18));
+            field.setFont(util.GameFont.of( Font.BOLD, 18));
             field.setColor(Color.YELLOW);
             field.drawString("+" + e.getGems(), e.getX(), e.getY() - 40 + e.getGemTimer());
         }
@@ -370,14 +370,14 @@ public class BattlePanel extends JPanel {
         if (age >= 7) { // the move name slams in
             int size = 40;
             String move = u.getSkillName().toUpperCase();
-            g.setFont(new Font("Arial", Font.BOLD, size));
+            g.setFont(util.GameFont.of( Font.BOLD, size));
             int x = 495 - g.getFontMetrics().stringWidth(move) / 2
                     + Math.max(0, 10 - age) * 90; // flies in from the right
             g.setColor(color);
             g.drawString(move, x + 4, 254);
             g.setColor(Color.WHITE);
             g.drawString(move, x, 250);
-            g.setFont(new Font("Arial", Font.BOLD, 22));
+            g.setFont(util.GameFont.of( Font.BOLD, 22));
             g.drawString(u.getName().toUpperCase(), 420, 190);
         }
 
@@ -451,10 +451,10 @@ public class BattlePanel extends JPanel {
             g.drawImage(img, x + 62, y + 15, x + 162, y + 115, sx, 0, sx + side, side, null);
         }
 
-        g.setFont(new Font("Arial", Font.BOLD, 20));
+        g.setFont(util.GameFont.of( Font.BOLD, 20));
         g.setColor(Color.WHITE);
         g.drawString(u.getName(), x + 200, y + 50);
-        g.setFont(new Font("Arial", Font.BOLD, 36));
+        g.setFont(util.GameFont.of( Font.BOLD, 36));
         g.setColor(color);
         g.drawString(u.getSkillName().toUpperCase(), x + 200, y + 95);
     }
@@ -479,14 +479,14 @@ public class BattlePanel extends JPanel {
                     + "  |  PWR " + player.getTeamPower(), 60, 12, Color.LIGHT_GRAY);
         }
 
-        g.setFont(new Font("Arial", Font.BOLD, 18));
+        g.setFont(util.GameFont.of( Font.BOLD, 18));
         g.setColor(Color.WHITE);
         g.drawString("Gems: " + player.getGems(), 560, 35);
 
     }
 
     private void drawCentered(Graphics g, String text, int y, int size, Color color) {
-        g.setFont(new Font("Arial", Font.BOLD, size));
+        g.setFont(util.GameFont.of( Font.BOLD, size));
         g.setColor(color);
         int x = (getWidth() - g.getFontMetrics().stringWidth(text)) / 2;
         g.drawString(text, x, y);
@@ -555,14 +555,14 @@ public class BattlePanel extends JPanel {
 
         if (u.getDamageTimer() > 0) {
             g.setColor(Color.YELLOW);
-            g.setFont(new Font("Arial", Font.BOLD, 18));
+            g.setFont(util.GameFont.of( Font.BOLD, 18));
             int rise = 20 - u.getDamageTimer();
             g.drawString("-" + u.getLastDamage(), x + 65, y - rise);
         }
 
         if (u.getSkillTimer() > 0 && !u.showsBanner()) {
             g.setColor(Color.CYAN);
-            g.setFont(new Font("Arial", Font.BOLD, 14));
+            g.setFont(util.GameFont.of( Font.BOLD, 14));
             g.drawString(u.getSkillName(), x - 5, top - 28);
         }
     }
@@ -659,7 +659,7 @@ public class BattlePanel extends JPanel {
         g.setColor(new Color(40, 150, 60));
         g.fillRect(x, y, width * u.getHp() / u.getMaxHp(), 13);
 
-        g.setFont(new Font("Arial", Font.BOLD, 10));
+        g.setFont(util.GameFont.of( Font.BOLD, 10));
         g.setColor(Color.WHITE);
         String text = u.getHp() + " / " + u.getMaxHp();
         int tx = x + (width - g.getFontMetrics().stringWidth(text)) / 2;
@@ -698,10 +698,10 @@ public class BattlePanel extends JPanel {
                 g.fillRect(x + 4, 386, 50, 50);
             }
 
-            g.setFont(new Font("Arial", Font.BOLD, 12));
+            g.setFont(util.GameFont.of( Font.BOLD, 12));
             g.setColor(Color.WHITE);
             g.drawString(h.getName(), x + 58, 393);
-            g.setFont(new Font("Arial", Font.PLAIN, 11));
+            g.setFont(util.GameFont.of( Font.PLAIN, 11));
             g.setColor(Color.LIGHT_GRAY);
             g.drawString("Lv." + h.getLevel(), x + 58, 408);
 
@@ -713,7 +713,7 @@ public class BattlePanel extends JPanel {
                 g.fillRect(x, 378, 126, 67);
 
                 g.setColor(Color.RED);
-                g.setFont(new Font("Arial", Font.BOLD, 16));
+                g.setFont(util.GameFont.of( Font.BOLD, 16));
                 g.drawString("FALLEN", x + 35, 418);
             }
 

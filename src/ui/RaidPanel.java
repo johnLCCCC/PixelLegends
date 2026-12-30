@@ -72,7 +72,7 @@ public class RaidPanel extends JPanel {
         place(details, 366, 74, 213, 236);
         place(power, 320, 316, 305, 30);
 
-        start.setFont(new Font("Arial", Font.BOLD, 18));
+        start.setFont(util.GameFont.of(Font.BOLD, 18));
         start.addActionListener(e -> onStart.accept(RaidMode.values()[index]));
         place(start, 170, 365, 300, 45);
 
@@ -159,13 +159,13 @@ public class RaidPanel extends JPanel {
     private static JLabel label(String text, Color color, int size) {
         JLabel l = new JLabel(text, SwingConstants.CENTER);
         l.setForeground(color);
-        l.setFont(new Font("Arial", Font.BOLD, size));
+        l.setFont(util.GameFont.of(Font.BOLD, size));
         return l;
     }
 
     private static JButton button(String text, Color color) {
         JButton b = new JButton(text);
-        b.setFont(new Font("Arial", Font.BOLD, 12));
+        b.setFont(util.GameFont.of(Font.BOLD, 12));
         b.setMargin(new Insets(0, 0, 0, 0));
         b.setBackground(color);
         b.setForeground(Color.WHITE);

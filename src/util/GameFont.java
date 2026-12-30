@@ -12,7 +12,9 @@ public class GameFont {
 
     private static Font load() {
         try {
-            return Font.createFont(Font.TRUETYPE_FONT, new File("assets/fonts/game.ttf"));
+            Font base = Font.createFont(Font.TRUETYPE_FONT, new File("assets/fonts/game.ttf"));
+            java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(base);
+            return base;
         } catch (Exception e) {
             return new Font("Monospaced", Font.PLAIN, 12); // used if there's no font file
         }

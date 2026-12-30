@@ -400,7 +400,7 @@ public class SummonCutscene extends JComponent {
     }
 
     private void center(Graphics g, String s, int x, int y, int size, Color color) {
-        g.setFont(new Font("SansSerif", Font.BOLD, size));
+        g.setFont(util.GameFont.of(Font.BOLD, size));
         g.setColor(color);
         g.drawString(s, x - g.getFontMetrics().stringWidth(s) / 2, y);
     }

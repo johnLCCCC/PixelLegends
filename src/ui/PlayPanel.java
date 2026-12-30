@@ -13,7 +13,7 @@ public class PlayPanel extends JPanel {
 
         JLabel title = new JLabel("SELECT MODE", SwingConstants.CENTER);
         title.setForeground(new Color(255, 210, 80));
-        title.setFont(new Font("Arial", Font.BOLD, 20));
+        title.setFont(util.GameFont.of(Font.BOLD, 20));
 
         // small red X at the top right
         JButton close = button("X", new Color(190, 50, 60));
@@ -52,7 +52,7 @@ public class PlayPanel extends JPanel {
 
     private JButton button(String text, Color color) {
         JButton b = new JButton(text);
-        b.setFont(new Font("Arial", Font.BOLD, 14));
+        b.setFont(util.GameFont.of(Font.BOLD, 14));
         b.setBackground(color);
         b.setForeground(Color.WHITE);
         b.setContentAreaFilled(false);
