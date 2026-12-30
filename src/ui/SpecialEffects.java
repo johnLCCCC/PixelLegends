@@ -165,7 +165,7 @@ public class SpecialEffects {
                 new Color(170, 60, 255), new Color(170, 60, 255));
         if (EFFECTS.containsKey("Anos")) EFFECTS.get("Anos").ticks = ANOS_HIT + 16;
 
-        if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = 72; // 48 + 24 frozen
+        if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = JuliusEffect.TICKS;
         for (String name : new String[]{"Jinwoo", "Orihime"}) {
             if (EFFECTS.containsKey(name)) EFFECTS.get(name).ticks = LONG;
         }
@@ -345,12 +345,16 @@ public class SpecialEffects {
             return;
         }
 
+        if (caster.getName().equals("Julius")) {
+            JuliusEffect.draw(g, caster, enemies, age);
+            return;
+        }
+
         if (fx.frames != null) {
             if (fx.beam) drawBeam(g, fx, x, y, enemies, age);
             else drawThrown(g, fx, x, y, enemies, age);
             if (age >= HIT) drawImpact(g, fx, enemies, age - HIT);
             switch (caster.getName()) {
-                case "Julius": drawTimeStop(g, enemies, age); break;
                 case "Sukuna": drawWorldCut(g, enemies.get(0), age); break;
                 case "Naruto": drawWindBlades(g, x, y, enemies.get(0), age); break;
                 case "Goku":   drawKi(g, x, y, enemies, age, new Color(180, 240, 255), fx.release); break;

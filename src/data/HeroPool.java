@@ -12,23 +12,25 @@ public class HeroPool {
     private static final Map<String, Rarity> RARITY = new LinkedHashMap<>();
 
     static {
-        add("Jinwoo", Rarity.DIVINE, "Fighter", "Dark");
-        add("Yuji", Rarity.DIVINE, "Fighter", "Dark");
-        add("Frieren", Rarity.DIVINE, "Fighter", "Light");   
+  
+        add("Saitama", Rarity.DIVINE, "Fighter", "Nature");   
 
-        add("Orihime", Rarity.SECRET, "Healer", "Light");
+        add("Jinwoo", Rarity.SECRET, "Fighter", "Dark");
         add("Anos", Rarity.SECRET, "Fighter", "Dark");
+        add("Yuji", Rarity.SECRET, "Fighter", "Dark");
+        add("Frieren", Rarity.SECRET, "Fighter", "Light");
+        add("Rimuru", Rarity.SECRET, "Range", "Dark");
+        
 
         add("Julius", Rarity.MYTHIC, "Ranged", "Light");    
         add("Goku", Rarity.MYTHIC, "Ranged", "Light");
-        add("Saitama", Rarity.MYTHIC, "Fighter", "Light");
         add("Gojo", Rarity.MYTHIC, "Ranged", "Water");
         add("Sukuna", Rarity.MYTHIC, "Fighter", "Dark");
         add("Naruto", Rarity.MYTHIC, "Fighter", "Fire");
         add("Escanor", Rarity.MYTHIC, "Fighter", "Fire");
         add("Broly", Rarity.MYTHIC, "Fighter", "Nature");
-        add("Rimuru", Rarity.MYTHIC, "Range", "Dark");
-
+        
+        add("Orihime", Rarity.LEGENDARY, "Healer", "Light");
         add("Ichigo", Rarity.LEGENDARY, "Fighter", "Dark");
         add("Vegeta", Rarity.LEGENDARY, "Ranged", "Light");
         add("Itachi", Rarity.LEGENDARY, "Ranged", "Fire");
