@@ -60,7 +60,7 @@ public class SummonSystem {
     }
 
     private static Rarity rollRarity() {
-        //if (true) return Rarity.DIVINE;
+        if (true) return Rarity.MYTHIC;
         double roll = RANDOM.nextDouble() * 100;
         double total = 0;
         Rarity[] order = {

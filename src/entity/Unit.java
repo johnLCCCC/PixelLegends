@@ -134,7 +134,7 @@ public abstract class Unit {
     public int getSkillTimer() { return skillTimer; }
     public abstract String getSpriteFolder();
     public abstract java.awt.Color getColor(); // box color if no image
-    public int getSpriteHeight() { return 90; }    
+    public int getSpriteHeight() { return Math.max(80, Math.min(112, 90 + (getY() - 230) / 4)); }    
     public boolean isAlive() { return hp > 0; }
     public int getHp() { return hp; }
     public int getMaxHp() { return maxHp; }

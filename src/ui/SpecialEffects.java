@@ -114,6 +114,10 @@ public class SpecialEffects {
             {0, 244, 146, 327}, {7, 332, 147, 388}                    // explosion, debris
         });
 
+        add("Rimuru", "rimuru.png", Color.WHITE,
+             new Color(150, 60, 230), new Color(150, 60, 230));
+        if (EFFECTS.containsKey("Rimuru")) EFFECTS.get("Rimuru").ticks = RimuruEffect.TICKS;
+
         // Makima: the chains are drawn in code, the seal, rings and bursts come from her sheet
         Effect makima = new Effect();
         makima.main = new Color(220, 20, 50);
@@ -143,6 +147,11 @@ public class SpecialEffects {
         add("Frieren", "frieren.png", Color.WHITE,
                 new Color(90, 190, 255), new Color(90, 190, 255));
         if (EFFECTS.containsKey("Frieren")) EFFECTS.get("Frieren").ticks = FrierenEffect.TICKS;
+
+
+        add("Escanor", "escanor.png", Color.WHITE,
+                new Color(255, 130, 20), new Color(255, 130, 20));
+        if (EFFECTS.containsKey("Escanor")) EFFECTS.get("Escanor").ticks = EscanorEffect.TICKS;
 
         // Yuji: spark, slashes, cross, crescent, crescent burst, pieces
         add("Yuji", "yuji.png", Color.WHITE,
@@ -323,6 +332,15 @@ public class SpecialEffects {
             return;
         }
 
+        if (caster.getName().equals("Escanor")) {
+            EscanorEffect.draw(g, caster, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Rimuru")) {
+            RimuruEffect.draw(g, caster, enemies, age);
+            return;
+        }
 
         if (caster.getName().equals("Yuji")) { // cutscene first, then the cleave
             if (age < YUJI_SCENE) drawCleaveScene(g, caster, age);
@@ -2435,6 +2453,8 @@ public class SpecialEffects {
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
         if (caster.getName().equals("Frieren")) return FrierenEffect.shake(age);
+        if (caster.getName().equals("Escanor")) return EscanorEffect.shake(age);
+        if (caster.getName().equals("Rimuru")) return RimuruEffect.shake(age);
         if (caster.getName().equals("Vegeta") || caster.getName().equals("Ichigo")) { // quake on the hit
             int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
             return age % 2 == 0 ? power : -power;
