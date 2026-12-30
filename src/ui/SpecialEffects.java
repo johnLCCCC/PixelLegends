@@ -160,7 +160,8 @@ public class SpecialEffects {
             {104, 0, 139, 53}, {141, 1, 178, 53}, {181, 5, 207, 50}
         });
 
-        if (EFFECTS.containsKey("Yuji")) EFFECTS.get("Yuji").ticks = TOTAL + YUJI_SCENE;
+        if (EFFECTS.containsKey("Yuji")) EFFECTS.get("Yuji").ticks = YujiEffect.TICKS;
+
         // Anos: anos.png is the Venuzdonoa sword
         add("Anos", "anos.png", Color.WHITE,
                 new Color(170, 60, 255), new Color(170, 60, 255));
@@ -267,7 +268,7 @@ public class SpecialEffects {
         int y = caster.getY() + 15;
 
         if (caster.getName().equals("Jinwoo")) {
-            drawArise(g, fx, x, y, enemies.get(0), age);
+            JinwooEffect.draw(g, caster, enemies, age);
             return;
         }
         if (caster.getName().equals("Orihime")) {
@@ -342,9 +343,8 @@ public class SpecialEffects {
             return;
         }
 
-        if (caster.getName().equals("Yuji")) { // cutscene first, then the cleave
-            if (age < YUJI_SCENE) drawCleaveScene(g, caster, age);
-            else drawMegaCleave(g, fx, caster, x, y, enemies, age - YUJI_SCENE);
+        if (caster.getName().equals("Yuji")) {
+            YujiEffect.draw(g, caster, enemies, age);
             return;
         }
 
@@ -2532,6 +2532,7 @@ public class SpecialEffects {
         if (caster.getName().equals("Frieren")) return FrierenEffect.shake(age);
         if (caster.getName().equals("Escanor")) return EscanorEffect.shake(age);
         if (caster.getName().equals("Rimuru")) return RimuruEffect.shake(age);
+        if (caster.getName().equals("Jinwoo")) return JinwooEffect.shake(age);
         if (caster.getName().equals("Vegeta") || caster.getName().equals("Ichigo")) { // quake on the hit
             int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
             return age % 2 == 0 ? power : -power;
@@ -2573,11 +2574,8 @@ public class SpecialEffects {
             if (age >= ANOS_HIT && age < ANOS_HIT + 14) power = ANOS_HIT + 18 - age;
             return age % 2 == 0 ? power : -power;
         }
-        if (caster.getName().equals("Yuji")) { // rumble while charging, huge slam on the hit
-            age -= YUJI_SCENE;
-            int power = age >= HIT && age < HIT + 14 ? HIT + 16 - age : age >= 12 && age < HIT ? 2 : 0;
-            return age % 2 == 0 ? power : -power;
-        }
+        if (caster.getName().equals("Yuji")) return YujiEffect.shake(age);
+        
         if (!caster.getName().equals("Broly")) return 0;
         int power = 0;
         if (age < 22) power = 3;
