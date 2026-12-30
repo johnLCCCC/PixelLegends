@@ -27,9 +27,20 @@ public class GameFrame extends JFrame {
         // autosave every 30 seconds
         new Timer(30_000, e -> SaveManager.save(player)).start();
 
-        add(new BattlePanel(player));
+        BattlePanel panel = new BattlePanel(player);
+        add(panel);
         pack();
         setLocationRelativeTo(null);
+        setBackground(java.awt.Color.BLACK);
+        getContentPane().setBackground(java.awt.Color.BLACK);
+
+        // draw one hidden frame first, so images and effects load before the window shows
+        java.awt.image.BufferedImage warmUp = new java.awt.image.BufferedImage(
+                panel.getWidth(), panel.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = warmUp.createGraphics();
+        panel.paint(g);
+        g.dispose();
+
         setVisible(true);
     }
 }

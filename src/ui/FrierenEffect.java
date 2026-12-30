@@ -94,6 +94,10 @@ public class FrierenEffect {
             }
         }
 
+        // enemy hits are drawn 3x smaller, then stretched, so they look like pixel art
+        BufferedImage hits = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = hits.createGraphics();
+
         // 3. nine circles appear one by one in an arc
         for (int i = 0; i < 9 && t < 12; i++) {
             int open = age - (36 + i * 3);
@@ -120,10 +124,12 @@ public class FrierenEffect {
                 Unit e = enemies.get(i % enemies.size());
                 int tx = e.getX() + 30, ty = e.getY() + 60 - e.getSpriteHeight() / 2;
                 drawRay(g, cx, cy, tx, ty);
-                drawCircle(g, tx, ty, 14 + (age + i) % 4 * 8, age * 0.2, true); // small circle on the hit
-                drawGlint(g, tx, ty, 34 - (age + i) % 4 * 6);
+                drawPixelHit(p, tx / 3, ty / 3, (age + i) % 4);
             }
         }
+
+        p.dispose();
+        g.drawImage(hits, 0, 0, 702, 450, null);
 
         if (t < 8) { // draw her again so the dark doesn't hide her
             g.drawImage(HERO, x - w / 2, feet - h, w, h, null);
@@ -182,12 +188,8 @@ public class FrierenEffect {
         if (t < 6) return;
 
         // 5. a flower field blooms out from the enemies, petals rise
-        for (int ring = 0; ring < 3; ring++) {
-            int r = (t - 5) * 40 - ring * 50;
-            if (r > 0) drawRing(g, endX, floor, r, r / 4,
-                    new Color(200, 240, 255, Math.max(0, 230 - t * 14)));
-        }
         drawFlowers(g, endX, floor, t - 6);
+        drawSplit(g, enemies, endX, endY, t - 6);
         for (int i = 0; i < 70; i++) {
             int px = (i * 97 + t * 7) % 700;
             int py = Math.floorMod(i * 53 + 420 - t * (6 + i % 3 * 4), 430);
@@ -199,6 +201,72 @@ public class FrierenEffect {
     // a messy but fixed number from 0 to max - 1, so stars and flowers look random
     private static int scatter(int i, int max) {
         return Math.floorMod((i + 1) * 0x9E3779B1, 100003) % max;
+    }
+
+    // the finish: the screen splits in an X, lightning, shockwaves and debris, s goes 0 to 9
+    private static void drawSplit(Graphics g, List<? extends Unit> enemies, int x, int y, int s) {
+        BufferedImage small = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = small.createGraphics(); // 1 pixel here = 3 on screen
+        int cx = x / 3, cy = y / 3;
+        Color navy = new Color(20, 60, 160);
+
+        int width = 16 - s * 2; // the cuts open wide, then close
+        for (double a : new double[]{-0.5, 0.5}) {
+            drawCut(p, cx, cy, a, width + 3, navy);
+            drawCut(p, cx, cy, a, width, BLUE);
+            drawCut(p, cx, cy, a, width / 3, Color.WHITE);
+        }
+
+        for (int i = 0; i < 3; i++) { // flat shockwaves
+            int r = s * 15 - i * 20;
+            if (r <= 0) continue;
+            p.setColor(i == 1 ? Color.WHITE : BLUE);
+            p.drawOval(cx - r, cy + 13 - r / 3, r * 2, r * 2 / 3);
+            p.drawOval(cx - r, cy + 14 - r / 3, r * 2, r * 2 / 3);
+        }
+
+        for (Unit e : enemies) { // lightning bursting out of each enemy
+            int ex = (e.getX() + 30) / 3, ey = (e.getY() + 60 - e.getSpriteHeight() / 2) / 3;
+            int reach = 40 - s * 4;
+            for (int i = 0; i < 6 && reach > 0; i++) {
+                double a = i * Math.PI / 3 + s * 0.7 + ex;
+                int px = ex, py = ey;
+                for (int k = 1; k <= 3; k++) {
+                    double bend = a + (k % 2 == 0 ? -0.35 : 0.35);
+                    int nx = ex + (int) (Math.cos(bend) * reach * k / 3);
+                    int ny = ey + (int) (Math.sin(bend) * reach * k / 3);
+                    p.setColor(navy);
+                    p.drawLine(px, py + 1, nx, ny + 1);
+                    p.setColor(k == 1 ? Color.WHITE : BLUE);
+                    p.drawLine(px, py, nx, ny);
+                    px = nx;
+                    py = ny;
+                }
+            }
+        }
+
+        for (int i = 0; i < 36; i++) { // debris flies up, then falls
+            int px = cx + (scatter(i, 40) - 20) * (s + 1) / 3;
+            int py = cy + 15 - (s + 1) * (3 + i % 5) + s * s / 2;
+            int size = 2 + i % 3;
+            p.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? BLUE : navy);
+            p.fillRect(px, py, size, size);
+        }
+
+        p.dispose();
+        g.drawImage(small, 0, 0, 702, 450, null);
+    }
+
+    // a pointed slash across the whole small picture
+    private static void drawCut(Graphics2D g, int x, int y, double angle, int width, Color color) {
+        if (width <= 0) return;
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        g.setColor(color);
+        g.fillPolygon(
+                new int[]{x - (int) (cos * 270), x - (int) (sin * width / 2),
+                          x + (int) (cos * 270), x + (int) (sin * width / 2)},
+                new int[]{y - (int) (sin * 270), y + (int) (cos * width / 2),
+                          y + (int) (sin * 270), y - (int) (cos * width / 2)}, 4);
     }
 
     // polished impact frames: white, navy, blue, t goes 0 to 5
@@ -372,11 +440,33 @@ public class FrierenEffect {
         g2.dispose();
     }
 
-    // a thin four-point twinkle
-    private static void drawGlint(Graphics g, int x, int y, int len) {
-        g.setColor(Color.WHITE);
-        g.fillPolygon(new int[]{x - len, x, x + len, x}, new int[]{y, y - 4, y, y + 4}, 4);
-        g.fillPolygon(new int[]{x, x + 4, x, x - 4}, new int[]{y - len, y, y + len, y}, 4);
+    // one pixel hit: white core, four spikes and a growing rune ring, step 0 or 1
+    private static void drawPixelHit(Graphics g, int x, int y, int step) {
+        int r = 5 + step * 2;          // the ring grows
+        int len = 11 - step * 2;       // the spikes shrink
+        Color navy = new Color(20, 60, 160);
+
+        for (int i = 0; i < 16; i++) { // ring of square runes, dark edge under it
+            double a = i * Math.PI / 8;
+            int px = x + (int) Math.round(Math.cos(a) * r);
+            int py = y + (int) Math.round(Math.sin(a) * r);
+            g.setColor(navy);
+            g.fillRect(px, py + 1, 2, 2);
+            g.setColor(i % 2 == 0 ? Color.WHITE : BLUE);
+            g.fillRect(px, py, 2, 2);
+        }
+
+        g.setColor(navy);              // outline of the spikes
+        g.fillRect(x - len - 1, y - 1, len * 2 + 3, 3);
+        g.fillRect(x - 1, y - len - 1, 3, len * 2 + 3);
+        g.setColor(BLUE);
+        g.fillRect(x - len, y, len * 2 + 1, 1);
+        g.fillRect(x, y - len, 1, len * 2 + 1);
+        g.setColor(Color.WHITE);       // bright diamond core
+        for (int row = -3; row <= 3; row++) {
+            int half = 3 - Math.abs(row);
+            g.fillRect(x - half, y + row, half * 2 + 1, 1);
+        }
     }
 
     // a one-color copy of a sprite, standing where the unit stands

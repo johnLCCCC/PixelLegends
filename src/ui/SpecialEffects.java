@@ -78,11 +78,9 @@ public class SpecialEffects {
             vegeta.release = 28; // reaches the enemies in 4 ticks
         }
         add("Saitama", "saitama.png", Color.WHITE,
-            new Color(255, 205, 40), new Color(255, 190, 30), new int[][] {
-            {0, 23, 28, 58}, {30, 16, 68, 64}, {69, 23, 115, 55},    // spark, fist, rush
-            {115, 0, 160, 77},                                        // cone
-            {161, 2, 209, 80}, {209, 8, 252, 68}                      // impact, dust
-        });
+            new Color(255, 205, 40), new Color(255, 190, 30));
+        if (EFFECTS.containsKey("Saitama")) EFFECTS.get("Saitama").ticks = SaitamaEffect.TICKS;
+
         add("Ichigo", "ichigo.png", Color.WHITE,
             new Color(230, 20, 40), new Color(220, 10, 30), new int[][] {
             {2, 0, 20, 12}, {0, 14, 28, 30}, {2, 31, 14, 54},         // charge
@@ -282,9 +280,8 @@ public class SpecialEffects {
         }
 
 
-        if (caster.getName().equals("Saitama")) {
-            Unit target = enemies.get(0); // he already flash stepped in front of it
-            drawSeriousPunch(g, fx, target.getX() + 10, target.getY() + 15, enemies, age);
+         if (caster.getName().equals("Saitama")) {
+            SaitamaEffect.draw(g, caster, enemies, age);
             return;
         }
 
@@ -2634,11 +2631,8 @@ public class SpecialEffects {
             int power = age >= HIT && age < HIT + 8 ? HIT + 8 - age : 0;
             return age % 2 == 0 ? power : -power;
         }
-        if (caster.getName().equals("Saitama")) { // the hardest hit
-            int power = age >= HIT && age < HIT + 16 ? HIT + 20 - age
-                    : age >= 12 && age < 18 ? 4 : 0; // jolt when the name slams
-            return age % 2 == 0 ? power : -power;
-        }
+        if (caster.getName().equals("Saitama")) return SaitamaEffect.shake(age);
+        
         if (caster.getName().equals("Jotaro")) { // rattle during the rush, slam at the end
             int power = age >= 20 && age < HIT ? 3 : age >= HIT && age < HIT + 10 ? HIT + 11 - age : 0;
             return age % 2 == 0 ? power : -power;
