@@ -79,9 +79,9 @@ public class SpecialEffects {
         }
         add("Saitama", "saitama.png", Color.WHITE,
             new Color(255, 205, 40), new Color(255, 190, 30), new int[][] {
-            {0, 0, 41, 24}, {0, 27, 56, 59}, {1, 65, 55, 104},        // charge
-            {0, 110, 79, 139},                                        // dash
-            {0, 143, 145, 211}, {0, 215, 169, 262}                    // impact, dust
+            {0, 23, 28, 58}, {30, 16, 68, 64}, {69, 23, 115, 55},    // spark, fist, rush
+            {115, 0, 160, 77},                                        // cone
+            {161, 2, 209, 80}, {209, 8, 252, 68}                      // impact, dust
         });
         add("Ichigo", "ichigo.png", Color.WHITE,
             new Color(230, 20, 40), new Color(220, 10, 30), new int[][] {
@@ -1260,7 +1260,7 @@ public class SpecialEffects {
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
     }
 
-    // Saitama: silent pause, then one huge punch
+    // Saitama: silent pause, close-up, one punch that splits the sky
     private static void drawSeriousPunch(Graphics g, Effect fx, int x, int y,
                                          List<? extends Unit> enemies, int age) {
         int endX = 0, endY = 0;
@@ -1271,32 +1271,126 @@ public class SpecialEffects {
         endX /= enemies.size();
         endY /= enemies.size();
 
-        if (age < HIT) { // silent pause, then the fist glows
-            g.setColor(new Color(0, 0, 0, Math.min(140, age * 6)));
-            g.fillRect(-10, 0, 720, 450);
-            if (age < 10) return;
-            if (age < 26) drawCharge(g, fx, x, y, age);
-            double scale = age >= 26 && age % 4 < 2 ? 1.0 : 1.3;
-            if (age < 29) drawScaled(g, fx, Math.min(2, (age - 10) / 6), x, y, scale);
-            else drawScaled(g, fx, 3, x + 10, y, 1.5); // the jab
+        if (age >= 8 && age < 22) {
+            drawSeriousScene(g, age - 8);
+            return;
+        }
+
+        if (age < HIT) {
+            g.setColor(new Color(0, 0, 0, Math.min(160, age * 20)));
+            g.fillRect(-20, -20, 740, 490);
+            if (age < 8) return; // silent pause
+            if (age < 27) {      // power gathers in the fist
+                drawCharge(g, fx, x, y, age);
+                for (int i = 0; i < 20; i++) { // gold embers rising around him
+                    int rise = (age * 6 + i * 23) % 110;
+                    g.setColor(i % 4 == 0 ? Color.WHITE : new Color(255, 190, 30));
+                    g.fillRect(x - 60 + (i * 31) % 90, y + 45 - rise, 5, 12 - rise / 14);
+                }
+                drawScaled(g, fx, 0, x, y, age % 4 < 2 ? 2 : 1.6);
+                drawScaled(g, fx, 1, x, y, 1.6);
+            } else {             // the punch, with speed lines
+                for (int i = 0; i < 24; i++) {
+                    g.setColor(new Color(255, 255, 255, 80 + i % 4 * 40));
+                    g.fillRect((i * 131 + age * 90) % 700, 40 + (i * 47) % 370, 80 + i % 3 * 40, 3);
+                }
+                drawScaled(g, fx, 2, x + (age - 27) * 12, y, 2.5);
+            }
             return;
         }
 
         int t = age - HIT;
-        drawImpact(g, fx, enemies, t);
+        if (t < 2) { // white flash with black shapes
+            g.setColor(Color.WHITE);
+            g.fillRect(-20, -20, 740, 490);
+            drawSilhouette(g, SAITAMA, x - 40, y + 45, 90);
+            for (Unit e : enemies) {
+                drawSilhouette(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e);
+            }
+            return;
+        }
+
+        // the screen splits, like the other strong specials
+        drawCut(g, endX, endY, 800, 0, Math.max(2, 30 - (t - 2) * 3), new Color(255, 190, 30));
 
         Graphics2D g2 = (Graphics2D) g.create();
-        if (t < 10) { // shockwave bursts out from the enemy
-            double scale = 1.5 + Math.min(t, 5) * 0.2; // grows to 2.5x
-            int half = (int) (145 * scale / 2);
-            int cx = Math.min(endX - 60 + half, 700 - half); // stays on screen
-            drawScaled(g2, fx, 4, cx, endY, scale);
-        } else {      // dust drifts away and fades
-            float alpha = Math.max(0f, 1f - (t - 10) / 6f);
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            drawScaled(g2, fx, 5, endX + 40 + (t - 10) * 8, endY + 10, 2);
+        if (t < 7) {          // huge cone bursting past the enemies
+            double scale = 4 + Math.min(t - 2, 3);
+            drawScaled(g2, fx, 3, endX - 70 + (int) (45 * scale / 2), endY, scale);
+        } else if (t < 11) {  // impact rings
+            drawScaled(g2, fx, 4, endX + 20, endY, 4 + (t - 7) * 0.5);
+        } else {              // dust drifts away and fades
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                    Math.max(0f, 1f - (t - 11) / 5f)));
+            drawScaled(g2, fx, 5, endX + 40 + (t - 11) * 10, endY + 10, 4);
         }
         g2.dispose();
+
+        for (int i = 0; i < 30; i++) { // debris flies up, then falls
+            int u = t - 2;
+            int px = endX + ((i * 47) % 40 - 20) * u;
+            int py = endY + 45 - u * (10 + i % 5 * 4) + u * u;
+            int size = 4 + i % 3 * 4;
+            g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? new Color(255, 190, 30)
+                    : new Color(120, 110, 115));
+            g.fillRect(px, py, size, size);
+        }
+        for (int i = 0; i < 32; i++) { // ring of square sparks blasting outward
+            double a = i * Math.PI / 16;
+            int far = 30 + t * 26;
+            int size = Math.max(3, 12 - t / 2);
+            g.setColor(i % 2 == 0 ? Color.WHITE : new Color(255, 205, 40));
+            g.fillRect(endX + (int) (Math.cos(a) * far), endY + (int) (Math.sin(a) * far * 0.7),
+                    size, size);
+        }
+        drawImpact(g, fx, enemies, t);
+    }
+
+    // close-up: Saitama gets serious, t goes 0 to 13
+    private static void drawSeriousScene(Graphics g, int t) {
+        g.setColor(new Color(25, 8, 0));
+        g.fillRect(-20, -20, 740, 490);
+        for (int i = 0; i < 30; i++) { // gold speed lines
+            int lx = 700 - (t * 70 + i * 131) % 900;
+            g.setColor(new Color(255, 190, 30, 70 + i % 4 * 45));
+            g.fillRect(lx, 50 + (i * 47) % 350, 90 + i % 5 * 30, 2 + i % 3);
+        }
+        if (SAITAMA != null) { // the camera moves closer
+            int h = 300 + t * 6;
+            int w = SAITAMA.getWidth(null) * h / SAITAMA.getHeight(null);
+            g.drawImage(SAITAMA, 190 - w / 2, 390 - h + t * 3, w, h, null);
+        }
+        if (t >= 4) { // the words slam in, then shake
+            int size = Math.max(60, 100 - (t - 4) * 16);
+            int shake = t < 10 ? (t % 2 == 0 ? 6 : -6) : 0;
+            g.setFont(util.GameFont.of(Font.BOLD, size));
+            String[] words = {"SERIOUS", "PUNCH"};
+            for (int i = 0; i < 2; i++) {
+                int tx = 515 - g.getFontMetrics().stringWidth(words[i]) / 2 + shake;
+                int ty = 205 + i * 75;
+                g.setColor(new Color(220, 40, 20));
+                g.drawString(words[i], tx + 5, ty + 5);
+                g.setColor(new Color(255, 220, 60));
+                g.drawString(words[i], tx, ty);
+            }
+        }
+        int bar = Math.min(55, (t + 1) * 18);
+        g.setColor(Color.BLACK);
+        g.fillRect(-20, -20, 740, bar + 20);
+        g.fillRect(-20, 450 - bar, 740, bar + 20);
+        if (t == 4 || t >= 12) {
+            g.setColor(new Color(255, 230, 170, 150));
+            g.fillRect(-20, -20, 740, 490);
+        }
+    }
+
+    private static final Image SAITAMA = SpriteLoader.load("assets/heroes/Saitama.png");
+
+    // a black shape of a picture standing on (x, floor)
+    private static void drawSilhouette(Graphics g, Image img, int x, int floor, int h) {
+        if (img == null) return;
+        int w = img.getWidth(null) * h / img.getHeight(null);
+        g.drawImage(tint(img, Color.BLACK), x - w / 2, floor - h, w, h, null);
     }
 
     // Ichigo: charge the blade, then a huge crescent that grows as it flies
@@ -2335,7 +2429,8 @@ public class SpecialEffects {
             return age % 2 == 0 ? power : -power;
         }
         if (caster.getName().equals("Saitama")) { // the hardest hit
-            int power = age >= HIT && age < HIT + 12 ? HIT + 14 - age : 0;
+            int power = age >= HIT && age < HIT + 16 ? HIT + 20 - age
+                    : age >= 12 && age < 18 ? 4 : 0; // jolt when the name slams
             return age % 2 == 0 ? power : -power;
         }
         if (caster.getName().equals("Jotaro")) { // rattle during the rush, slam at the end

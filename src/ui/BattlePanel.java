@@ -339,7 +339,10 @@ public class BattlePanel extends JPanel {
             field.setColor(Color.YELLOW);
             field.drawString("+" + e.getGems(), e.getX(), e.getY() - 40 + e.getGemTimer());
         }
-        SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
+        boolean anosStop = picture != null && battle.getEffectCaster().getName().equals("Anos");
+        if (!anosStop) { // Anos is drawn later, so he keeps his colors
+            SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
+        }
         field.dispose();
 
         if (picture != null) { // time stop: gray wave from Julius, only he keeps his color
@@ -366,9 +369,17 @@ public class BattlePanel extends JPanel {
             g2.drawImage(grayPicture, 0, 0, null);
             g2.dispose();
 
-            SpecialEffects.drawWave(g, cx, cy, r, gray, battle.getEffectAge() >= 52);
-            SpecialEffects.drawTicking(g, cx, cy, battle.getEffectAge());
-            drawUnit(g, julius);
+            if (anosStop) { // here "julius" is really Anos
+                drawUnit(g, julius);
+                Graphics2D top = (Graphics2D) g.create();
+                top.translate(battle.getShake() + SpecialEffects.shake(julius, battle.getEffectAge()), 0);
+                SpecialEffects.draw(top, julius, battle.getEffectTargets(), battle.getEffectAge());
+                top.dispose();
+            } else {
+                SpecialEffects.drawWave(g, cx, cy, r, gray, battle.getEffectAge() >= 52);
+                SpecialEffects.drawTicking(g, cx, cy, battle.getEffectAge());
+                drawUnit(g, julius);
+            }
         }
 
         drawHeader(g);
