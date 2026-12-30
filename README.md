@@ -39,13 +39,13 @@ saves/          save.properties (created automatically)
 - Raids: one boss, three difficulties, second phase on Hard and Nightmare
 - Animated specials for Gojo, Naruto, Sukuna, Goku, Julius, Broly, Saitama, Vegeta, Jinwoo, Orihime, Ichigo,
   Jotaro, Queen, Makima, Itachi and Luffy
-- Special intros: cut-ins for Legendary and up, cutscenes for Orihime and Jinwoo, Saitama flash step
+- Special intros: cut-ins for Legendary and up
 - Animated wave and boss banners
 
 ## Add content
-- **Hero:** add a line in `HeroPool` with a unique name, then add `assets/heroes/<name>.png`.
-- **Gear:** add an entry in `Gear`, a case in `GearItem.duplicateStep()`, drop chances in `RaidMode` and a PNG.
-- **Special:** add an entry in `Skill`, then return it from `getSkill()`.
+- 
+- 
+- 
 
 ## Reset your data
 Close the game, then delete `saves/save.properties`.

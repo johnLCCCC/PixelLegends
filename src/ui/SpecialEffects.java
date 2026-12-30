@@ -1715,17 +1715,32 @@ public class SpecialEffects {
         int steps = Math.max(0, Math.min(7, (age - 18) / 6));
         if (t < 0) {
             drawAnosGround(g, fx, anos, enemies, endX, floor, age);
+            // the summoning gate in the sky
+            drawMagicCircle(g, endX, 8, 190 * Math.min(5, age - 19) / 5, age * 0.1, purple);
             for (int i = 0; i < steps; i++) {
-                int born = 24 + i * 6;
-                int grow = Math.min(6, age - born + 1);
-                drawMagicCircle(g, endX, 215 - i * 30, (175 - i * 16) * grow / 6,
-                        age * (i % 2 == 0 ? 0.12 : -0.12), i % 2 == 0 ? purple : light);
-                int since = age - born;
-                if (since < 6 && age < 66) { // shockwave for this step
-                    int r = 30 + since * 45;
-                    g.setColor(new Color(200, 120, 255, 230 - since * 38));
+                int since = age - (24 + i * 6);
+                double left = 1 - Math.min(1, since / 5.0);
+                double drop = 1 - left * left * left; // fast, then slows into place
+                int y = 8 + (int) ((250 - i * 36 - 8) * drop);
+                int r = (int) ((150 - i * 13) * (0.3 + 0.7 * drop));
+
+                if (since < 8) { // beam of light from the gate
+                    int fade = 8 - since;
+                    g.setColor(new Color(170, 60, 255, 11 * fade));
+                    g.fillRect(endX - r / 2, 8, r, y - 8);
+                    g.setColor(new Color(230, 200, 255, 15 * fade));
+                    g.fillRect(endX - r / 6, 8, r / 3, y - 8);
+                }
+
+                double spin = age * (i % 2 == 0 ? 0.12 : -0.12) + (1 - drop) * 4;
+                        drawBreakingCircle(g, endX, y, r, spin, i % 2 == 0 ? purple : light, age, floor);
+
+                if (since >= 5 && since < 11 && age < 66) { // shockwave when it lands
+                    int wave = 30 + (since - 5) * 45;
+                    g.setColor(new Color(200, 120, 255, 230 - (since - 5) * 38));
                     for (int k = 0; k < 4; k++) {
-                        g.drawOval(endX - r - k, floor - r / 4 - k, (r + k) * 2, r / 2 + k * 2);
+                        g.drawOval(endX - wave - k, floor - wave / 4 - k,
+                                (wave + k) * 2, wave / 2 + k * 2);
                     }
                 }
             }
@@ -1739,55 +1754,108 @@ public class SpecialEffects {
             g.drawString("STEP " + steps, 40, 90);
         }
 
-        // the giant sword drops, taller than the screen
+        // the giant sword drops and splits the circles
+        int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
         if (age >= 66 && t < 0) {
-            int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
             double done = Math.min(1, (age - 65) / 9.0);
-            int tip = (int) (floor * done * done); // falls faster and faster
-            if (age < 74) { // faded copies above it
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
-                g2.drawImage(fx.sheet, endX - w / 2, tip - h - 70, w, h, null);
-                g2.dispose();
-            }
+            int tip = (int) (floor * done * done);
             g.drawImage(fx.sheet, endX - w / 2, tip - h, w, h, null);
-            if (age >= 74) {
-                drawExplosion(g, endX, floor, Math.min(8, age - 74) + 6);
-                drawSparks(g, endX, floor - 40, (age - 73) * 18, purple);
-            }
-            if (age == 74 || age == 75 || age >= ANOS_HIT - 2) {
-                g.setColor(age >= ANOS_HIT - 2 ? Color.BLACK : Color.WHITE);
-                g.fillRect(-20, -20, 740, 490);
+
+            if (age >= 74 && age < 80) { // impact frames: white, black, purple
+                drawImpactFrame(g, fx, enemies, endX, floor, (age - 74) / 2);
+            } else if (age >= 80) {      // circle shockwave on the floor
+                int s = age - 80;
+                drawMagicCircle(g, endX, floor, 60 + s * 30, age * 0.2,
+                        new Color(225, 180, 255, 255 - s * 28));
+                drawSparks(g, endX, floor - 40, 40 + s * 18, purple);
             }
             return;
         }
 
         if (t < 0) return;
 
-        // reason breaks: black silhouettes on white
-        if (t < 3) {
-            g.setColor(Color.WHITE);
-            g.fillRect(-20, -20, 740, 490);
-            for (Unit e : enemies) {
-                drawSilhouette(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e);
-            }
-            drawCut(g, endX, endY, 800, -1.2, 24, purple);
+        if (t < 4) { // short impact frames as reason breaks
+            drawImpactFrame(g, fx, enemies, endX, floor, t / 2);
             return;
         }
 
-        // the screen splits into pieces with a void behind, then snaps back
-        int gap = t < 7 ? (t - 2) * 7 : t < 10 ? 34 : Math.max(0, 34 - (t - 9) * 12);
+        int gap = t < 8 ? (t - 3) * 7 : t < 11 ? 34 : Math.max(0, 34 - (t - 10) * 12);
         if (gap > 0) drawShatter(g, endX, endY, gap, t);
 
-        if (t >= 9) { // purple explosion, then sparks
-            drawExplosion(g, endX, floor - 30, t - 9);
-            for (int i = 0; i < 40; i++) {
-                int rise = (age * 7 + i * 31) % 260;
-                g.setColor(i % 4 == 0 ? Color.WHITE : purple);
-                g.fillRect((i * 97) % 700, 430 - rise, 3 + i % 3 * 2, 3 + i % 3 * 2);
-            }
+        // the sword fades away
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                Math.max(0f, 1f - (t - 4) / 12f)));
+        g2.drawImage(fx.sheet, endX - w / 2, floor - h, w, h, null);
+        g2.dispose();
+
+        // three circle shockwaves
+        for (int i = 0; i < 3; i++) {
+            int s = t - 4 - i * 2;
+            if (s < 0) continue;
+            drawMagicCircle(g, endX, floor - i * 60, 50 + s * 28, age * 0.2,
+                    new Color(170, 60, 255, Math.max(0, 255 - s * 24)));
+        }
+
+        for (int i = 0; i < 40; i++) { // embers
+            int rise = (age * 7 + i * 31) % 260;
+            g.setColor(i % 4 == 0 ? Color.WHITE : purple);
+            g.fillRect((i * 97) % 700, 430 - rise, 3 + i % 3 * 2, 3 + i % 3 * 2);
         }
         drawImpact(g, fx, enemies, t);
+    }
+
+    // a circle that splits in two once the sword tip reaches it
+    private static void drawBreakingCircle(Graphics g, int x, int y, int r, double spin,
+                                           Color c, int age, int floor) {
+        double b = age - (65 + 9 * Math.sqrt(Math.max(0, y) / (double) floor));
+        if (age < 66 || b < 0) {
+            drawMagicCircle(g, x, y, r, spin, c);
+            return;
+        }
+        if (b >= 12) return;
+        Color fading = new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) (255 * (1 - b / 12)));
+        for (int side = -1; side <= 1; side += 2) { // left half, right half
+            Graphics2D half = (Graphics2D) g.create();
+            half.translate(side * b * 9, b * b / 2);
+            half.rotate(side * b * 0.04, x, y);
+            half.clipRect(side < 0 ? x - r : x, y - r, r, r * 2);
+            drawMagicCircle(half, x, y, r, spin, fading);
+            half.dispose();
+        }
+    }
+
+    // one impact frame: flat colors and speed lines, frame 0, 1 or 2
+    private static void drawImpactFrame(Graphics g, Effect fx, List<? extends Unit> enemies,
+                                        int x, int floor, int frame) {
+        Color ink = new Color(8, 0, 16), violet = new Color(150, 50, 240);
+        Color back = frame == 0 ? Color.WHITE : frame == 1 ? ink : violet;
+        Color fore = frame == 1 ? Color.WHITE : ink;
+        g.setColor(back);
+        g.fillRect(-20, -20, 740, 490);
+
+        g.setColor(frame == 0 ? ink : frame == 1 ? violet : Color.WHITE);
+        for (int i = 0; i < 56; i++) { // speed lines pointing at the hit
+            double a = i * Math.PI / 28, thin = 0.008 + i % 3 * 0.005;
+            int far = 150 + (i * 47) % 110;
+            g.fillPolygon(
+                    new int[]{x + (int) (Math.cos(a) * far), x + (int) (Math.cos(a - thin) * 900),
+                              x + (int) (Math.cos(a + thin) * 900)},
+                    new int[]{floor + (int) (Math.sin(a) * far), floor + (int) (Math.sin(a - thin) * 900),
+                              floor + (int) (Math.sin(a + thin) * 900)}, 3);
+        }
+
+        int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
+        g.drawImage(LIT.computeIfAbsent("hit" + frame, n -> tint(fx.sheet, fore)),
+                x - w / 2, floor - h, w, h, null);
+
+        for (Unit e : enemies) {
+            Image img = LIT.computeIfAbsent(e.getName() + "hit" + frame,
+                    n -> tint(SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), fore));
+            if (img == null) continue;
+            drawFeet(g, img, e.getX() + 30, e.getY() + 60,
+                    (double) e.getSpriteHeight() / img.getHeight(null));
+        }
     }
 
     private static final Map<String, Image> LIT = new HashMap<>(); // purple enemies, made once
@@ -1899,22 +1967,20 @@ public class SpecialEffects {
         }
     }
 
-    // a flat magic circle: two rings, spinning star lines and rune blocks
+    private static final Image CIRCLE = SpriteLoader.load("assets/effects/anosCircle.png");
+
+    // a flat spinning magic circle, the light color uses the bright half of the picture
     private static void drawMagicCircle(Graphics g, int x, int y, int r, double spin, Color color) {
-        if (r < 8) return;
+        if (r < 8 || CIRCLE == null) return;
+        int left = color.getRed() > 200 ? 736 : 32;
         Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, color.getAlpha() / 255f));
         g2.translate(x, y);
         g2.scale(1, 0.28); // seen from below
-        g2.setStroke(new java.awt.BasicStroke(8));
-        g2.setColor(color);
-        g2.drawOval(-r, -r, r * 2, r * 2);
-        g2.drawOval(-r * 3 / 4, -r * 3 / 4, r * 3 / 2, r * 3 / 2);
-        for (int i = 0; i < 7; i++) {
-            double a = spin + i * Math.PI * 2 / 7, b = spin + (i + 3) * Math.PI * 2 / 7;
-            g2.drawLine((int) (Math.cos(a) * r * 3 / 4), (int) (Math.sin(a) * r * 3 / 4),
-                    (int) (Math.cos(b) * r * 3 / 4), (int) (Math.sin(b) * r * 3 / 4));
-            g2.fillRect((int) (Math.cos(a) * r * 7 / 8) - 8, (int) (Math.sin(a) * r * 7 / 8) - 8, 16, 16);
-        }
+        g2.rotate(spin);
+        g2.drawImage(CIRCLE, -r, -r, r, r, left, 32, left + 640, 672, null);
         g2.dispose();
     }
 
