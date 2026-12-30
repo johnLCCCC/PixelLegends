@@ -91,6 +91,8 @@ public class YujiEffect {
                 }
                 stand(g, k == 1 ? invert(img) : img, hitX, hitY, tall, 1f);
                 blackFlash(g, cx, cy, 90 + Math.min(k, 3) * 15 + n * 30, n * 10 + k / 2);
+                if (k < 4) starburst(g, cx, cy, 110 + n * 30 - k * 20);
+
                 Graphics2D g2 = (Graphics2D) g.create(); // shock rings
                 g2.setStroke(new BasicStroke(5));
                 for (int i = 0; i < 2; i++) {
@@ -141,9 +143,23 @@ public class YujiEffect {
     private static void hitParticles(Graphics g, List<? extends Unit> enemies, int age) {
         for (int n = 0; n < 3; n++) {
             int t = age - (33 + n * 12); // ticks since this hit landed
-            if (t < 0 || t >= 16) continue;
+            if (t < 0 || t >= 22) continue;
             Unit e = enemies.get(n % enemies.size());
             int cx = e.getX() + 30, cy = e.getY() + 60 - e.getSpriteHeight() / 2;
+
+            if (t >= 3) { // dark smoke and flecks left behind, slowly fading
+                int fade = Math.max(0, 190 - t * 9);
+                for (int i = 0; i < 9; i++) {
+                    int r = 9 + i % 3 * 4 + t / 2;
+                    int px = cx + (i * 37) % 80 - 40;
+                    int py = cy + (i * 23) % 50 - 20 - t * (1 + i % 2);
+                    g.setColor(new Color(12, 4, 8, fade));
+                    g.fillOval(px - r, py - r, r * 2, r * 2);
+                    g.setColor(new Color(i % 2 == 0 ? 230 : 40, 10, 30, fade));
+                    g.fillRect(px + (i % 2 == 0 ? r : -r), py - t, 5, 5);
+                }
+            }
+            if (t >= 16) continue; // the flying sparks end before the smoke
             int count = 24 + n * 10; // each hit throws more
             for (int i = 0; i < count; i++) {
                 double a = i * Math.PI * 2 / count + n;
@@ -240,8 +256,9 @@ public class YujiEffect {
     public static int shake(int age) {
         int power = 0;
         if (age >= 24 && age < 30) power = 3;
-        if (age >= 33 && age < 66 && (age - 30) % 12 >= 3) {
-            power = Math.max(0, 11 + (age - 30) / 12 * 3 - ((age - 30) % 12 - 3) * 2);
+        int k = (age - 30) % 12 - 3; // ticks since the punch landed
+        if (age >= 33 && age < 66 && k >= 3) { // hold still first, then shake hard
+            power = Math.max(0, 14 + (age - 30) / 12 * 3 - (k - 3) * 3);
         }
         if (age >= HIT && age < HIT + 16) power = HIT + 20 - age;
         return age % 2 == 0 ? power : -power;
@@ -335,11 +352,30 @@ public class YujiEffect {
             }
         }
         g2.dispose();
+        for (int i = 0; i < 4; i++) { // tiny sparks crackling off the tip
+            g.setColor(i % 2 == 0 ? Color.WHITE : RED);
+            g.fillRect(px[steps] + r.nextInt(17) - 8, py[steps] + r.nextInt(17) - 8, 3, 3);
+        }
         if (branch) {
             for (int k = 1; k <= 3; k += 2) {
                 bolt(g, r, px[k], py[k], a + (r.nextBoolean() ? 0.9 : -0.9), len * 0.4, width / 2, false);
             }
         }
+    }
+
+    // sharp white star where the fist connects
+    private static void starburst(Graphics g, int x, int y, int r) {
+        int[] px = new int[16], py = new int[16];
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            int far = i % 2 != 0 ? r / 10 : i % 4 == 0 ? r : r / 2;
+            px[i] = x + (int) (Math.cos(a) * far);
+            py[i] = y + (int) (Math.sin(a) * far);
+        }
+        g.setColor(Color.WHITE);
+        g.fillPolygon(px, py, 16);
+        g.setColor(RED);
+        g.drawPolygon(px, py, 16);
     }
 
     // bolts bursting from a torn, spiky black core

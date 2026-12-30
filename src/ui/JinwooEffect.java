@@ -12,111 +12,244 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import util.SpriteLoader;
 
-// Jinwoo: shadows flood the field, ARISE, the knight slashes, then the monarch's cleave
+// Jinwoo: Ruler's Authority drags the enemies in, ARISE, shadows charge, the knight duels and cleaves
 public class JinwooEffect {
-    private static final int HIT = 64; // the cleave lands here, the whole effect is 80 ticks
+    public static final int TICKS = 104;
+    private static final int HIT = 88; // the finisher lands (damage is 16 ticks before the end)
 
     private static final Image HERO = SpriteLoader.load("assets/heroes/Jinwoo.png");
-    private static final Image KNIGHT = SpriteLoader.load("assets/effects/jinwoo.png");
-    private static final Image SHADOW = toShadow(KNIGHT);
+    private static final Image SHEET = SpriteLoader.load("assets/effects/jinwooAttack.png");
+    private static final Image SHADOW = toShadow(SHEET);
+    // 3 frames side by side: wind-up, slash, follow-through
+    private static final int CELL_W = 347, CELL_H = 220;
 
     private static final Color PURPLE = new Color(150, 60, 255);
     private static final Color LIGHT = new Color(215, 170, 255);
     private static final Color DARK = new Color(45, 5, 100);
 
     public static void draw(Graphics g, Unit caster, List<? extends Unit> enemies, int age) {
-        if (KNIGHT == null || enemies.isEmpty()) return;
-        Unit target = enemies.get(0);
-        int tx = target.getX() + 30;
-        int ty = target.getY() + 60 - target.getSpriteHeight() / 2;
-        int homeX = caster.getX() + 60, homeY = caster.getY() + 100; // the knight stays here
+        if (SHEET == null || enemies.isEmpty()) return;
+        int ex = 0, ey = 0, floor = 0; // middle of the enemies
+        for (Unit e : enemies) {
+            ex += e.getX() + 30;
+            ey += e.getY() + 60 - e.getSpriteHeight() / 2;
+            floor += e.getY() + 60;
+        }
+        ex /= enemies.size();
+        ey /= enemies.size();
+        floor /= enemies.size();
+        int homeX = caster.getX() + 150, homeY = caster.getY() + 100;
 
         if (age >= 16 && age < 34) {
             drawScene(g, age - 16);
             return;
         }
 
-        int dim = age < 64 ? Math.min(190, age * 24) : Math.max(0, 190 - (age - 64) * 12);
+        int dim = age < HIT ? Math.min(215, age * 24) : Math.max(0, 215 - (age - HIT) * 14);
         g.setColor(new Color(6, 0, 18, dim));
         g.fillRect(-20, 0, 740, 450);
 
-        // shadow flood on the floor, with ripples
-        int flood = Math.min(1, age / 16) == 1 ? 700 : age * 44;
-        for (int i = 0; i < 3 && age < 74; i++) {
-            int w = (age * 14 + i * 160) % 480;
-            g.setColor(new Color(150, 60, 255, Math.max(0, 200 - w * 200 / 480)));
-            g.drawOval(homeX - w, homeY - w / 5, w * 2, w * 2 / 5);
-        }
-        if (age < 74) {
-            g.setColor(new Color(20, 0, 45, 170));
+        // shadow flood under the caster
+        if (age < 98) {
+            int flood = Math.min(520, age * 36);
+            g.setColor(new Color(40, 0, 90, 140));
             g.fillOval(homeX - flood / 2, homeY - flood / 12, flood, flood / 6);
-        }
-
-        // giant shadow looming behind, with a burning eye
-        if (age >= 34 && age < 70) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
-            drawRising(g2, SHADOW, homeX + 10, homeY + 20, 4.6, age - 33);
-            g2.dispose();
-            glow(g, homeX + 35, homeY - 302, 14 + (age % 2) * 4);
-        }
-
-        // shadow soldiers climbing out around the knight
-        if (age >= 36 && age < 72) {
-            int[][] spots = {{-85, -35}, {120, -45}, {-70, 40}, {140, 30}};
-            for (int i = 0; i < spots.length; i++) {
-                drawRising(g, SHADOW, homeX + spots[i][0], homeY + spots[i][1], 1.2, age - 36 - i * 3);
+            for (int i = 0; i < 3; i++) {
+                int w = (age * 12 + i * 110) % 330;
+                g.setColor(new Color(150, 60, 255, Math.max(0, 200 - w * 200 / 330)));
+                g.drawOval(homeX - w, homeY - w / 5, w * 2, w * 2 / 5);
             }
         }
 
-        drawFlames(g, homeX, homeY, age);
-        if (age < 16) drawRising(g, KNIGHT, homeX, homeY, 2.4, age - 4);
-        else drawFeet(g, KNIGHT, homeX, homeY, 2.4);
-
-        if (age >= 4 && age < 16) { // lightning as he rises
-            for (int i = 0; i < 3; i++) bolt(g, homeX - 80 + i * 80, 0, homeY, age + i);
+        if (age < 16) { // the knight rises with lightning
+            drawRising(g, 0, homeX, homeY, age - 4, false);
+            if (age >= 4) {
+                for (int i = 0; i < 3; i++) bolt(g, homeX - 80 + i * 80, 0, homeY, age + i);
+            }
+            drawFlames(g, homeX, homeY, age);
+            return;
         }
 
-        if (age >= 34 && age < 64) { // eye flare
-            int size = 26 + (age % 3) * 6;
-            line(g, homeX + 13 - size, homeY - 168, homeX + 13 + size, homeY - 168, 3, LIGHT);
-            line(g, homeX + 13, homeY - 168 - size / 3, homeX + 13, homeY - 168 + size / 3, 3, LIGHT);
+        // Ruler's Authority: enemies are outlined and dragged together
+        double pull = Math.max(0, Math.min(1, Math.min((age - 38) / 8.0, (TICKS - 2 - age) / 8.0))) * 0.55;
+        if (age < TICKS) {
+            if (age < 48) { // Jinwoo raises his power
+                int hx = caster.getX() + 30, hy = caster.getY() + 60;
+                glow(g, hx, hy - 45, 50 + (age % 3) * 5);
+                stand(g, HERO, hx, hy, caster.getSpriteHeight() * 4 / 3);
+            }
+            for (Unit e : enemies) {
+                Image img = SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png");
+                int cx = e.getX() + 30, feet = e.getY() + 60, h = e.getSpriteHeight();
+                int x = (int) (cx + (ex - cx) * pull);
+                int y = (int) (feet + (floor - feet) * pull)
+                        - (age >= 36 && age < 48 ? (int) (Math.sin((age - 36) * Math.PI / 12) * 30) : 0);
+                if (age < HIT) glow(g, x, y - h / 2, h / 2 + (age % 2) * 4);
+                stand(g, img, x, y, h);
+                if (age < 50) line(g, caster.getX() + 45, caster.getY() + 15, x, y - h / 2, 2, LIGHT);
+            }
         }
 
-        // three sword waves with trails, each leaves a slash mark that stays
+        if (age < 58) { // knight waits while the shadow soldiers charge
+            pose(g, SHEET, 0, homeX, homeY, 1f);
+            drawFlames(g, homeX, homeY, age);
+            for (int i = 0; i < 4; i++) {
+                int t = age - 46 - i * 2;
+                if (t < 0 || t >= 8) continue;
+                double at = Math.min(1, t / 5.0);
+                int sx = homeX - 30, sy = homeY - 70 + i * 40;
+                int gx = ex - 70 + i % 2 * 30, gy = floor - 40 + i * 25;
+                for (int k = 2; k >= 0; k--) {
+                    double back = Math.max(0, at - k * 0.18);
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.translate(sx + (gx - sx) * back, sy + (gy - sy) * back);
+                    g2.scale(0.6, 0.6);
+                    pose(g2, SHADOW, t < 4 ? 0 : 1, 0, 0, 1f - k * 0.3f);
+                    g2.dispose();
+                }
+                if (t >= 5) slash(g, ex, ey - 30 + i * 20, 70, i % 2 == 0 ? 0.6 : -0.6, 24 - (t - 5) * 6);
+            }
+        } else if (age < 76) { // the knight dashes in: three slashes
+            int n = (age - 58) / 6, t = (age - 58) % 6;
+            int[] stopX = {ex - 130, ex - 90, ex - 110};
+            int x = stopX[n], y = floor + 15;
+            int fromX = n == 0 ? homeX : stopX[n - 1];
+            if (t < 2) { // wind-up while dashing
+                for (int k = 3; k >= 0; k--) {
+                    double at = Math.max(0, (t + 1) / 2.0 - k * 0.2);
+                    pose(g, k == 0 ? SHEET : SHADOW, 0, fromX + (int) ((x - fromX) * at), y, 1f - k * 0.2f);
+                }
+            } else {
+                int frame = t < 4 ? 1 : 2;
+                double a = n == 0 ? -0.35 : n == 1 ? 0.6 : -1.1;
+                if (t < 4) { // impact frames: white, then inverted
+                    impact(g, enemies, ex, ey, floor, pull, frame, x, y, t == 2);
+                    slash(g, ex, ey, 380 + n * 100, a, 30 + n * 8);
+                } else {
+                    pose(g, SHEET, frame, x, y, 1f);
+                    slash(g, ex, ey, 380 + n * 100, a, 46 - (t - 4) * 14);
+                    sparks(g, ex, ey, 20 + (t - 2) * 28, 18);
+                }
+            }
+        } else if (age < HIT) { // one arc: up, hang, then slam forward
+            int t = age - 76; // 0 to 11
+            int fromX = ex - 110, landX = ex - 131; // sword tip is 131 px in front of him
+            if (t < 8) {
+                double up = Math.sin(t / 7.0 * Math.PI / 2); // slows down at the top
+                int x = (int) (fromX + (landX - 70 - fromX) * up);
+                int y = (int) (floor + 15 - 120 * up);
+                pose(g, SHEET, 0, x, y, 1f);
+                glow(g, x + 60, y - 190, 20 + t * 7);
+                sparks(g, x + 60, y - 190, 100 - t * 9, 14);
+            } else {
+                double down = (t - 7) / 4.0; // 0.25 to 1
+                int x = (int) (landX - 70 + 70 * down);
+                int y = (int) (floor + 15 - 120 * (1 - down * down));
+                for (int k = 2; k >= 1; k--) {
+                    pose(g, SHADOW, 1, x - k * 18, y - k * 28, 0.6f - k * 0.2f);
+                }
+                pose(g, SHEET, t < 10 ? 1 : 2, x, y, 1f);
+                swing(g, x, y - 100, 140, (int) (100 * down));
+            }
+        } else {
+            int t = age - HIT;
+            if (t < 5) {
+                drawFreeze(g, enemies, ex, ey, floor, pull, t);
+                return;
+            }
+            drawCleave(g, ex, floor, floor, t);
+            float alpha = t < 8 ? 1f : Math.max(0f, 1f - (t - 8) / 6f); // he fades away
+            pose(g, SHEET, 2, ex - 131, floor + 15, alpha);
+        }
+    }
+
+    // purple screen, black shapes and a grid of slashes, t goes 0 to 4
+    private static void drawFreeze(Graphics g, List<? extends Unit> enemies, int ex, int ey,
+                                   int floor, double pull, int t) {
+        g.setColor(t < 1 ? Color.WHITE : t < 2 ? Color.BLACK : PURPLE);
+        g.fillRect(-20, 0, 740, 450);
+
+        // black shapes of the knight and the enemies
+        BufferedImage layer = new BufferedImage(740, 450, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = layer.createGraphics();
+        pose(p, SHEET, 2, ex - 131, floor + 15, 1f);
+        for (Unit e : enemies) {
+            Image img = SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png");
+            int cx = e.getX() + 30, feet = e.getY() + 60;
+            stand(p, img, (int) (cx + (ex - cx) * pull), (int) (feet + (floor - feet) * pull),
+                    e.getSpriteHeight());
+        }
+        p.setComposite(AlphaComposite.SrcAtop);
+        p.setColor(t == 1 ? Color.WHITE : Color.BLACK);
+        p.fillRect(0, 0, 740, 450);
+        p.dispose();
+        g.drawImage(layer, 0, 0, null);
+        if (t < 2) burstLines(g, ex, ey, t == 1 ? Color.WHITE : Color.BLACK);
+
+        for (int i = 0; i < t * 3; i++) {
+            Color c = i % 4 == 3 ? Color.WHITE : Color.BLACK;
+            double a = i % 2 == 0 ? -0.55 - i * 0.04 : 0.55 + i * 0.04;
+            int x = ex + (i * 67) % 200 - 100, y = ey + (i * 43) % 160 - 80;
+            line(g, x - (int) (Math.cos(a) * 600), y - (int) (Math.sin(a) * 600),
+                    x + (int) (Math.cos(a) * 600), y + (int) (Math.sin(a) * 600),
+                    i % 3 == 0 ? 12 : 5, c);
+        }
+    }
+
+    // one hard impact frame: black shapes on white, or white shapes on black
+    private static void impact(Graphics g, List<? extends Unit> enemies, int ex, int ey, int floor,
+                               double pull, int frame, int x, int y, boolean white) {
+        Color ink = white ? Color.BLACK : Color.WHITE;
+        g.setColor(white ? Color.WHITE : Color.BLACK);
+        g.fillRect(-20, 0, 740, 450);
+        burstLines(g, ex, ey, ink);
+
+        BufferedImage layer = new BufferedImage(740, 450, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D p = layer.createGraphics();
+        pose(p, SHEET, frame, x, y, 1f);
+        for (Unit e : enemies) {
+            Image img = SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png");
+            int cx = e.getX() + 30, feet = e.getY() + 60;
+            stand(p, img, (int) (cx + (ex - cx) * pull), (int) (feet + (floor - feet) * pull),
+                    e.getSpriteHeight());
+        }
+        p.setComposite(AlphaComposite.SrcAtop);
+        p.setColor(ink);
+        p.fillRect(0, 0, 740, 450);
+        p.dispose();
+        g.drawImage(layer, 0, 0, null);
+    }
+
+    // spikes pointing in at the point of contact
+    private static void burstLines(Graphics g, int x, int y, Color color) {
+        g.setColor(color);
+        for (int i = 0; i < 28; i++) {
+            double a = i * Math.PI / 14;
+            double near = 150 + i % 3 * 35, wide = 0.025 + i % 4 * 0.008;
+            int[] px = {x + (int) (Math.cos(a) * near), x + (int) (Math.cos(a - wide) * 800),
+                    x + (int) (Math.cos(a + wide) * 800)};
+            int[] py = {y + (int) (Math.sin(a) * near), y + (int) (Math.sin(a - wide) * 800),
+                    y + (int) (Math.sin(a + wide) * 800)};
+            g.fillPolygon(px, py, 3);
+        }
+    }
+
+    // the curved trail of the downward swing
+    private static void swing(Graphics g, int x, int y, int r, int sweep) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        Color[] colors = {DARK, PURPLE, Color.WHITE};
         for (int i = 0; i < 3; i++) {
-            int t = age - 38 - i * 6;
-            int sx = homeX + 80, sy = homeY - 70;
-            if (t >= 0 && t < 5) {
-                double angle = Math.atan2(ty - sy, tx - sx);
-                drawWave(g, sx + (tx - sx) * t / 5, sy + (ty - sy) * t / 5, angle, 44 + i * 14);
-            } else if (t >= 5 && age < 64) {
-                double a = i == 0 ? -0.7 : i == 1 ? 0.7 : 0.05;
-                int k = t - 5;
-                slash(g, tx, ty, 80 + i * 20, a, Math.max(3, 26 - k * 5));
-                if (k < 6) sparks(g, tx, ty, 20 + k * 16, 16);
-            }
+            g2.setStroke(new BasicStroke(30 - i * 11, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setColor(colors[i]);
+            g2.drawArc(x - r, y - r, r * 2, r * 2, 70, -sweep);
         }
-
-        if (age >= 56 && age < 64) { // a giant blade of shadow comes down
-            int tip = (age - 55) * (ty + 40) / 8;
-            int[] px = {tx - 34, tx + 34, tx + 34, tx, tx - 34};
-            int[] py = {tip - 420, tip - 420, tip - 60, tip, tip - 60};
-            glow(g, tx, tip, 50);
-            g.setColor(DARK);
-            g.fillPolygon(px, py, 5);
-            line(g, tx - 34, tip - 60, tx, tip, 5, PURPLE);
-            line(g, tx + 34, tip - 60, tx, tip, 5, PURPLE);
-            line(g, tx, tip - 420, tx, tip - 20, 8, LIGHT);
-        }
-
-        if (age >= HIT) drawCleave(g, tx, ty, target.getY() + 60, age - HIT);
+        g2.dispose();
     }
 
     // t goes 0 to 15
     private static void drawCleave(Graphics g, int tx, int ty, int floor, int t) {
         // pillar of shadow fire
-        int wide = Math.max(0, 130 - t * 9);
+        int wide = Math.max(0, 130 - t * 12);
         g.setColor(new Color(90, 20, 200, 150));
         g.fillRect(tx - wide / 2, 0, wide, floor);
         g.setColor(new Color(215, 170, 255, 200));
@@ -144,11 +277,10 @@ public class JinwooEffect {
             line(g, mx, my, tx + (int) (Math.cos(a) * 150), floor + (int) (Math.sin(a) * 36), 2, LIGHT);
         }
 
-        // huge cross slash over the whole screen
-        if (t < 10) {
-            slash(g, tx, ty, 700, 0.62, 44 - t * 4);
-            slash(g, tx, ty, 700, -0.62, 44 - t * 4);
-        }
+        // the world is split, like a torn screen
+        int width = Math.max(0, 76 - (t - 5) * 8);
+        slash(g, tx, ty, 900, 0.5, width);
+        slash(g, tx, ty, 900, -0.5, width);
 
         // shockwave rings and flying rocks
         Graphics2D g2 = (Graphics2D) g.create();
@@ -188,12 +320,12 @@ public class JinwooEffect {
 
         if (t < 7) {
             glow(g, 350, 230, 180 + t * 10);
-            if (HERO != null) drawFeet(g, HERO, 350, 440 + t * 3, 6.2 + t * 0.15);
+            stand(g, HERO, 350, 440 + t * 3, 370 + t * 9);
         } else {
             int k = t - 7;
             glow(g, 250, 180, 150);
-            g.drawImage(KNIGHT, 20 - k * 4, 50 - k * 3, 452 + k * 4, 386 + k * 3, 0, 0, 72, 56, null);
-            int ex = 302 + k, ey = 140;
+            g.drawImage(SHEET, 30 - k * 4, 45 - k * 3, 430 + k * 4, 405 + k * 3, 90, 25, 250, 169, null);
+            int ex = 285 + k * 2, ey = 178;
             slash(g, ex, ey, Math.min(230, 60 + k * 40), 0, 10);
             slash(g, ex, ey, Math.min(60, 20 + k * 8), Math.PI / 2, 6);
 
@@ -227,10 +359,10 @@ public class JinwooEffect {
     }
 
     public static int shake(int age) {
-        int power = age >= HIT ? Math.max(0, HIT + 16 - age)
-                : age >= 56 ? 3
-                : (age >= 43 && age < 46) || (age >= 49 && age < 52) || (age >= 55 && age < 56) ? 6
-                : age >= 4 && age < 16 ? 2 : 0;
+        int power = age >= HIT ? Math.max(0, HIT + 18 - age)
+                : age >= 76 ? 3
+                : age >= 58 && (age - 58) % 6 >= 2 ? 14 - (age - 58) % 6 * 2
+                : age >= 46 && age < 58 ? 4 : age >= 4 && age < 16 ? 2 : 0;
         return age % 2 == 0 ? power : -power;
     }
 
@@ -321,19 +453,29 @@ public class JinwooEffect {
         }
     }
 
-    // draws a picture standing on (x, y)
-    private static void drawFeet(Graphics g, Image img, int x, int y, double scale) {
-        int w = (int) (img.getWidth(null) * scale), h = (int) (img.getHeight(null) * scale);
-        g.drawImage(img, x - w / 2, y - h, w, h, null);
+    // draws a picture standing on (x, floor)
+    private static void stand(Graphics g, Image img, int x, int floor, int h) {
+        if (img == null) return;
+        int w = img.getWidth(null) * h / img.getHeight(null);
+        g.drawImage(img, x - w / 2, floor - h, w, h, null);
+    }
+
+    // one knight frame, his feet on (x, floor)
+    private static void pose(Graphics g, Image sheet, int frame, int x, int floor, float alpha) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, alpha)));
+        g2.drawImage(sheet, x - CELL_W / 2, floor - CELL_H, x + CELL_W / 2, floor,
+                frame * CELL_W, 0, (frame + 1) * CELL_W, CELL_H, null);
+        g2.dispose();
     }
 
     // comes up out of the ground over 10 ticks
-    private static void drawRising(Graphics g, Image img, int x, int y, double scale, int t) {
+    private static void drawRising(Graphics g, int frame, int x, int y, int t, boolean shadow) {
         if (t <= 0) return;
-        int hidden = (int) (img.getHeight(null) * scale) * Math.max(0, 10 - t) / 10;
+        int hidden = CELL_H * Math.max(0, 10 - t) / 10;
         Graphics clip = g.create();
         clip.clipRect(-20, 0, 740, y);
-        drawFeet(clip, img, x, y + hidden, scale);
+        pose(clip, shadow ? SHADOW : SHEET, frame, x, y + hidden, 1f);
         clip.dispose();
     }
 
