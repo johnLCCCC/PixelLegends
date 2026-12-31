@@ -63,7 +63,9 @@ public class SpecialDamage {
                                                 {53, 20}};  // time resumes  
             case "Escanor": return new int[][] {{54, 10},          // High Noon
                                                 {73, 25},          // pillar of fire
-                                                {76, 5}, {79, 5}}; // burning                                                                                              
+                                                {76, 5}, {79, 5}}; // burning   
+            case "Gojo":    return new int[][] {{72, 25},   // sphere hits
+                                    {80, 20}};  // space collapses                                                                                                                               
             default:        return null;
         }
     }
@@ -89,7 +91,8 @@ public class SpecialDamage {
             centerY /= shown.size();
         }
 
-        if (hero.getName().equals("Julius") || hero.getName().equals("Escanor")) spread = true; // quick hits
+        if (hero.getName().equals("Julius") || hero.getName().equals("Escanor")
+        || hero.getName().equals("Gojo")) spread = true; // quick hits
 
         for (int n = 0; n < beats.length; n++) {
             if (beats[n][0] != tick) continue;
@@ -196,7 +199,6 @@ public class SpecialDamage {
             // Saitama, Yuji, Frieren and Rimuru are in timed() above
             // Mythic: 45% total
             case "Goku":    return new int[] {3, 15};
-            case "Gojo":    return new int[] {1, 45};
             case "Sukuna":  return new int[] {5, 9};
             case "Naruto":  return new int[] {5, 9};
             case "Broly":   return new int[] {3, 15};

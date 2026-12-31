@@ -647,7 +647,11 @@ public class BattlePanel extends JPanel {
             g2.dispose();
         }
 
-        if (img != null) {
+        boolean hidden = u == battle.getEffectCaster() && u.getName().equals("Gojo")
+        && !battle.getEffectTargets().isEmpty(); // GojoEffect draws him itself
+        if (hidden) {
+            // skip the sprite, HP and mana bars still draw
+        } else if (img != null) {
             g.drawImage(img, left + shake, top, w, h, null);
             if (impact > 3) { // white blink
                 g.drawImage(tint(u, img, Color.WHITE), left + shake, top, w, h, null);
