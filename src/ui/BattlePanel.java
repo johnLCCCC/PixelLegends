@@ -39,6 +39,7 @@ import java.awt.image.ColorConvertOp;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.LookupOp;
 import java.awt.image.ByteLookupTable;
+import ui.RaidEffects.AntiSpiralDeathEffect;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -336,6 +337,7 @@ public class BattlePanel extends JPanel {
         units.addAll(battle.getEnemies());
         units.sort(Comparator.comparingInt(Unit::getDrawY));
         for (Unit u : units) {
+            if (battle.getDeathAge() >= 0 && u instanceof entity.AntiSpiral) continue;
             if (battle.getAwakenTimer() > 0 && u instanceof entity.Awakening) continue;
             boolean warlord = u instanceof entity.Warlord && u.isAlive();
             boolean spiral = u instanceof entity.AntiSpiral && u.isAlive();
@@ -377,6 +379,10 @@ public class BattlePanel extends JPanel {
             } else {
                 BeamEffect.draw(field, boss, battle.getBeamTargets(), battle.getBeamAge());
             }
+        }
+
+        if (battle.getDeathAge() >= 0) {
+            AntiSpiralDeathEffect.draw(field, battle.getEnemies().get(0), battle.getDeathAge());
         }
 
         field.dispose();
@@ -623,7 +629,7 @@ public class BattlePanel extends JPanel {
     }
 
     private void drawUnit(Graphics g, Unit u) {
-        if (!u.isAlive() && !u.hasImpact()) return; // lets the final hit show
+        if (!u.isAlive() && !u.hasImpact() && !battle.isBossStanding(u)) return;
 
         int h = u.getSpriteHeight();
         boolean dragon = u instanceof entity.Awakening && ((entity.Awakening) u).isAwakened();

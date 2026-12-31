@@ -21,6 +21,7 @@ import ui.RaidEffects.AntiSpiralAttackEffect;
 import data.RaidBoss;
 import entity.AntiSpiral;
 import entity.Awakening;
+import ui.RaidEffects.AntiSpiralDeathEffect;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;
@@ -50,6 +51,8 @@ public class BattleManager {
     private int effectActionTick = -1;
     private int waveBonus = 0;
     private int awakenTimer = 0;
+    private int deathTimer = 0;
+    private boolean deathDone = false;
     private final SpecialDamage specialDamage = new SpecialDamage();
 
     public BattleManager(PlayerData player) {
@@ -59,6 +62,11 @@ public class BattleManager {
     }
 
     public void update() {
+        if (raid != null && !deathDone && bossFinished()) {
+        if (deathTimer == 0) deathTimer = AntiSpiralDeathEffect.TICKS;
+        else if (--deathTimer == 0) deathDone = true;
+        return;
+    }
         if (shakeTimer > 0) shakeTimer--;
         payKills();
         if (awakenTimer > 0) { // battle pauses while he awakens
@@ -322,6 +330,8 @@ public class BattleManager {
         effectTimer = -1;
         effectActionTick = -1;
         beamTimer = 0;
+        deathTimer = 0;
+        deathDone = false;
         specialDamage.reset();
 
         if (raid != null) {
@@ -425,6 +435,7 @@ public class BattleManager {
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
+        if (deathTimer > 0) return AntiSpiralDeathEffect.shake(getDeathAge());
         if (beamTimer > 0) {
             return raidBoss == RaidBoss.ANTI_SPIRAL
                     ? AntiSpiralAttackEffect.shake(bossAwakened(), getBeamAge())
@@ -471,4 +482,19 @@ public class BattleManager {
 
     public int getBeamAge() { return beamTimer > 0 ? attackTicks() - beamTimer : -1; }
     public List<Unit> getBeamTargets() { return beamTargets; }
+
+    private boolean bossFinished() {
+        Enemy b = enemies.get(0);
+        return b instanceof AntiSpiral && !b.isAlive()
+                && (raid == RaidMode.NORMAL || ((AntiSpiral) b).isAwakened());
+    }
+
+    // keeps him on screen until the death animation takes over
+    public boolean isBossStanding(Unit u) {
+        return raid != null && !deathDone && u == enemies.get(0) && bossFinished();
+    }
+
+    public int getDeathAge() {
+        return deathTimer > 0 ? AntiSpiralDeathEffect.TICKS - deathTimer : -1;
+    }
 }

@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import util.SpriteLoader;
 
@@ -18,8 +20,8 @@ public class AntiSpiralAttackEffect {
     private static final Color BLUE = new Color(130, 190, 255);
     private static final Color DARK = new Color(12, 0, 22);
 
-    private static Unit seenBoss;       // boss whose close-up already played
-    private static boolean showCloseUp;
+    private static Unit lastBoss;       // used to alternate the Phase 2 attacks
+    private static int lastAge, attack;
 
     public static int ticks(boolean phase2) { return phase2 ? 72 : 36; }
     public static int hitTick(boolean phase2) { return phase2 ? 44 : 24; }
@@ -38,12 +40,123 @@ public class AntiSpiralAttackEffect {
 
         int x = boss.getX() + 30;
         int floor = boss.getY() + 60;
-        if (phase2) {
-            showCloseUp = boss != seenBoss;
-            if (age >= 44) seenBoss = boss;
-            drawStorm(g, x, floor, boss.getSpriteHeight(), targets, tx, ty, age);
-        } else {
+        if (!phase2) {
             drawOrbs(g, x, floor, boss.getSpriteHeight(), targets, age);
+            return;
+        }
+        if (boss != lastBoss) { // new fight
+            lastBoss = boss;
+            attack = 0;
+            lastAge = Integer.MAX_VALUE;
+        }
+        if (age < lastAge) attack++; // the age restarted, so this is a new attack
+        lastAge = age;
+        if (attack % 2 == 1) drawStorm(g, x, floor, boss.getSpriteHeight(), targets, tx, ty, age);
+        else drawRain(g, x, floor, boss.getSpriteHeight(), targets, age);
+    }
+
+    // a circle splits above each hero, locks on, then fires straight down
+    private static void drawRain(Graphics g, int x, int floor, int h,
+            List<? extends Unit> targets, int age) {
+        dim(g, age < 60 ? Math.min(150, age * 12) : (71 - age) * 12);
+        int sx = x - h * 3 / 5, sy = floor - h * 7 / 10; // where the first circle opens
+
+        if (age < 14) {
+            sigil(g, sx, sy, 16 + age * 5, age * 0.2);
+            return;
+        }
+
+        int mid = 0;
+        for (Unit u : targets) mid += u.getX() + 30;
+        mid /= targets.size();
+        List<Unit> line = new ArrayList<>(targets); // left to right, so beams don't cross
+        line.sort(Comparator.comparingInt(Unit::getX));
+
+        int i = 0;
+        for (Unit u : line) {
+            int ux = u.getX() + 30, feet = u.getY() + 60;
+            int cx = Math.max(60, mid - (line.size() - 1) * 50) + i * 100; // a row in the sky
+            int cy = i % 2 == 0 ? 112 : 132;
+            int hy = feet - u.getSpriteHeight() / 2;
+
+            if (age < 26) { // splits off and flies over
+                double p = (age - 14) / 11.0;
+                p = 1 - (1 - p) * (1 - p);
+                int px = (int) (sx + (cx - sx) * p), py = (int) (sy + (cy - sy) * p);
+                sigil(g, px, py, (int) (80 - 42 * p), age * 0.3 + i);
+            } else if (age < 44) { // lock on: faster spin, aim line, target on the floor
+                int t = age - 26;
+                for (int k = t % 3; k < 16; k += 3) {
+                    block(g, cx + (ux - cx) * k / 16, cy + (hy - cy) * k / 16, 4, RED);
+                }
+                ring(g, ux, feet, Math.max(22, 60 - t * 3), t % 4 < 2 ? RED : Color.WHITE);
+                sigil(g, cx, cy, 40, t * t * 0.03 + i);
+                for (int k = 0; k < 6; k++) { // energy pulled into the circle
+                    double a = k * Math.PI / 3 + t * 0.3;
+                    int far = 66 - (t * 7 + k * 11) % 55;
+                    block(g, cx + (int) (Math.cos(a) * far), cy + (int) (Math.sin(a) * far / 2),
+                            8, k % 2 == 0 ? Color.WHITE : PURPLE);
+                }
+            } else { // fire
+                int t = age - 44;
+                double fade = Math.min(1, (18 - t) / 6.0); // beam thins out
+                if (fade > 0) {
+                    beam(g, cx, cy, ux, feet - 8, (int) (36 * fade), t);
+                    ring(g, ux, feet, 20 + t % 6 * 10, t % 2 == 0 ? Color.WHITE : RED);
+                    sparks(g, ux, feet, t % 8, 10, 6);
+                }
+                int r = t < 18 ? 44 : 44 - (t - 18) * 4; // circle closes after
+                if (r > 0) sigil(g, cx, cy, r, t * 0.6 + i);
+            }
+            i++;
+        }
+        if (age == 44 || age == 45) flash(g, 150);
+    }
+
+    // both circle designs stacked, lying flat and spinning against each other
+    private static void sigil(Graphics g, int x, int y, int r, double spin) {
+        if (CIRCLE == null || r <= 0) return;
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.translate(x, y);
+        g2.scale(1, 0.5);
+        g2.setColor(new Color(230, 30, 60, 140)); // glow so the black lines show
+        g2.fillOval(-r, -r, r * 2, r * 2);
+        double k = CIRCLE.getWidth(null) / 1774.0;
+        for (int which = 1; which >= 0; which--) { // swirl behind, sigil on top
+            int left = which == 0 ? 15 : 902, top = which == 0 ? 5 : 13;
+            int size = which == 0 ? r : r * 5 / 4;
+            Graphics2D g3 = (Graphics2D) g2.create();
+            g3.rotate(which == 0 ? spin : -spin * 1.5);
+            g3.drawImage(CIRCLE, -size, -size, size, size, (int) (left * k), (int) (top * k),
+                    (int) ((left + 840) * k), (int) ((top + 840) * k), null);
+            g3.dispose();
+        }
+        g2.dispose();
+        for (int i = 0; i < 24; i++) { // bright rim so the dark art reads
+            double a = i * Math.PI / 12 + spin;
+            block(g, x + (int) (Math.cos(a) * r), y + (int) (Math.sin(a) * r / 2), 4,
+                    i % 3 == 0 ? Color.WHITE : RED);
+        }
+    }
+
+    // a straight beam: purple edge, red middle, white core, with bumps running down
+    private static void beam(Graphics g, int x1, int y1, int x2, int y2, int width, int t) {
+        Color[] colors = {PURPLE, RED, Color.WHITE};
+        int steps = Math.max(1, (int) Math.hypot(x2 - x1, y2 - y1) / 8);
+        for (int layer = 0; layer < 3; layer++) {
+            for (int k = 0; k <= steps; k++) {
+                int bump = layer < 2 ? Math.floorMod(k - t * 3, 4) * 3 : 0;
+                block(g, x1 + (x2 - x1) * k / steps, y1 + (y2 - y1) * k / steps,
+                        width * (3 - layer) / 3 + bump, colors[layer]);
+            }
+        }
+    }
+
+    // a flat ring of squares on the floor
+    private static void ring(Graphics g, int x, int y, int r, Color color) {
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            block(g, x + (int) (Math.cos(a) * r), y + (int) (Math.sin(a) * r * 0.35), 8, color);
         }
     }
 
@@ -92,7 +205,7 @@ public class AntiSpiralAttackEffect {
         int bx = x - 170, by = floor - 160; // where the galaxies are crushed
         double aim = Math.atan2(ty - by, tx - bx);
 
-        if (showCloseUp && age >= 20 && age < 32) { // close-up wind-up
+        if (attack == 1 && age >= 20 && age < 32) { // close-up wind-up
             drawCloseUp(g, age - 20);
             return;
         }
