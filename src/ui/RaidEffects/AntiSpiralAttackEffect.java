@@ -15,6 +15,8 @@ public class AntiSpiralAttackEffect {
     private static final Color PURPLE = new Color(140, 60, 230);
     private static final Color BLUE = new Color(130, 190, 255);
     private static final Color DARK = new Color(12, 0, 22);
+    private static Unit seenBoss;       // boss whose close-up already played
+    private static boolean showCloseUp;
 
     public static int ticks(boolean phase2) { return phase2 ? 72 : 36; }
     public static int hitTick(boolean phase2) { return phase2 ? 44 : 24; }
@@ -33,6 +35,10 @@ public class AntiSpiralAttackEffect {
 
         int x = boss.getX() + 30;
         int floor = boss.getY() + 60;
+        if (phase2) {
+            showCloseUp = boss != seenBoss;
+            if (age >= 44) seenBoss = boss;
+        }
         if (phase2) drawStorm(g, x, floor, boss.getSpriteHeight(), targets, tx, ty, age);
         else drawOrbs(g, x, floor, boss.getSpriteHeight(), targets, age);
     }
@@ -99,7 +105,7 @@ public class AntiSpiralAttackEffect {
             List<? extends Unit> targets, int tx, int ty, int age) {
         int bx = x - 170, by = floor - 160; // where the galaxies are crushed
 
-        if (age >= 20 && age < 32) { // close-up wind-up
+        if (showCloseUp && age >= 20 && age < 32) { // close-up wind-up
             drawCloseUp(g, age - 20);
             return;
         }
@@ -119,7 +125,8 @@ public class AntiSpiralAttackEffect {
             return;
         }
 
-        dim(g, age < 48 ? Math.min(175, age * 14) : Math.max(0, 175 - (age - 48) * 8));
+        if (age < 48) dim(g, Math.min(175, age * 14));
+        else voidSky(g, age - 48);
 
         // his upper hands in AntiSpiralPhase2.png
         int lx = x - h * 36 / 100, rx = x + h * 38 / 100, hy = floor - h * 68 / 100;
@@ -156,6 +163,7 @@ public class AntiSpiralAttackEffect {
             galaxy(g, px, py, r, age * 1.2);
         } else { // the Big Bang: rings, galaxies flying out
             int t = age - 48;
+            wave(g, bx, by, tx, ty, t);
             if (t < 8) disc(g, tx, ty, 90 - t * 11, t % 2 == 0 ? Color.WHITE : RED);
             for (int i = 0; i < 3; i++) {
                 int r = t * 28 - i * 70;
@@ -175,6 +183,113 @@ public class AntiSpiralAttackEffect {
                 }
             }
         }
+    }   
+
+    // Big Bang wave: a torn cone of space with galaxies riding inside, t goes 0 to 23
+    private static void wave(Graphics g, int bx, int by, int tx, int ty, int t) {
+        double len = Math.max(1, Math.hypot(tx - bx, ty - by));
+        double ux = (tx - bx) / len, uy = (ty - by) / len; // forward
+        double fade = Math.min(8, 24 - t) / 8.0;           // thins out at the end
+        int head = Math.min(720, (t + 1) * 150);           // shoots out fast
+
+        // body: jagged purple and red edges, a black void, a white core
+        for (int s = 0; s <= head; s += 8) {
+            int flow = s / 8 - t * 4; // makes the texture rush forward
+            int half = (int) ((beamWidth(s) + Math.floorMod(flow * 37, 7) * 4) * fade);
+            for (int o = -half; o <= half; o += 8) {
+                double edge = Math.abs(o) / (double) Math.max(1, half);
+                boolean streak = Math.floorMod(flow + o / 8 * 5, 13) < 3; // speed lines
+                Color c = edge > 0.8 ? PURPLE
+                        : edge > 0.62 ? RED
+                        : edge > 0.24 ? (streak ? PURPLE : DARK) // the void
+                        : Color.WHITE;
+                block(g, (int) (bx + ux * s - uy * o), (int) (by + uy * s + ux * o), 12, c);
+            }
+        }
+
+        // two strands twisting around the core
+        for (int s = 0; s <= head; s += 6) {
+            for (int side = -1; side <= 1; side += 2) {
+                double o = side * Math.sin(s * 0.035 - t * 0.9) * beamWidth(s) * 0.45 * fade;
+                block(g, (int) (bx + ux * s - uy * o), (int) (by + uy * s + ux * o), 12,
+                        side < 0 ? Color.WHITE : BLUE);
+            }
+        }
+
+        // shock rings racing down the beam
+        for (int i = 0; i < 3; i++) {
+            int s = (t * 34 + i * 240) % 720;
+            if (s > head) continue;
+            double wide = (beamWidth(s) + 40) * fade;
+            for (int k = 0; k < 40; k++) {
+                double a = k * Math.PI / 20;
+                double o = Math.cos(a) * wide, f = Math.sin(a) * wide * 0.25;
+                block(g, (int) (bx + ux * (s + f) - uy * o), (int) (by + uy * (s + f) + ux * o), 8,
+                        k % 2 == 0 ? Color.WHITE : PURPLE);
+            }
+        }
+
+        // galaxies carried along inside it
+        for (int i = 0; i < 5; i++) {
+            int s = (t * 26 + i * 140) % 700;
+            if (s > head || s < 40) continue;
+            double o = (i % 3 - 1) * beamWidth(s) * 0.6 * fade;
+            int px = (int) (bx + ux * s - uy * o), py = (int) (by + uy * s + ux * o);
+            int size = (int) ((36 + i % 3 * 8) * fade);
+            disc(g, px, py, size * 3 / 4, DARK); // dark backing so it stands out
+            galaxy(g, px, py, size, t * 0.8 + i);
+        }
+
+        // the source: a spinning galaxy pulling in sparks
+        int r = (int) (62 * fade) + t % 2 * 8;
+        disc(g, bx, by, r, PURPLE);
+        disc(g, bx, by, r - 14, DARK);
+        galaxy(g, bx, by, r, t * 1.3);
+        for (int i = 0; i < 14; i++) {
+            double a = i * Math.PI / 7 + t * 0.2;
+            int far = (int) ((r + 50 - (t * 9 + i * 13) % 50) * fade);
+            block(g, bx + (int) (Math.cos(a) * far), by + (int) (Math.sin(a) * far), 8,
+                    i % 2 == 0 ? Color.WHITE : RED);
+        }
+    }
+
+    // the arena turns into deep space while the beam fires, t goes 0 to 23
+    private static void voidSky(Graphics g, int t) {
+        double fade = Math.min(6, 24 - t) / 6.0; // lights come back at the end
+
+        g.setColor(new Color(8, 0, 20, (int) (190 * fade)));
+        g.fillRect(-20, 0, 740, 450);
+        if (t % 6 < 2) { // red pulse
+            g.setColor(new Color(230, 30, 60, (int) (50 * fade)));
+            g.fillRect(-20, 0, 740, 450);
+        }
+
+        // stars streaking past
+        for (int i = 0; i < 60; i++) {
+            int speed = 14 + i % 4 * 10;
+            int x = 720 - Math.floorMod(i * 97 + t * speed, 760);
+            int y = Math.floorMod(i * 53 + t * speed / 2, 450);
+            g.setColor(new Color(i % 5 == 0 ? 230 : 190, i % 5 == 0 ? 30 : 200,
+                    255, (int) (220 * fade)));
+            for (int k = 0; k < 2 + i % 4; k++) { // pixel tail
+                g.fillRect((x + k * 8) / 4 * 4, (y - k * 4) / 4 * 4, 4, 4);
+            }
+        }
+
+        // stepped dark edges, so the eye goes to the beam
+        g.setColor(new Color(0, 0, 0, (int) (55 * fade)));
+        for (int i = 1; i <= 4; i++) {
+            int e = i * 18;
+            g.fillRect(-20, 0, 740, e);
+            g.fillRect(-20, 450 - e, 740, e);
+            g.fillRect(-20, e, e + 20, 450 - e * 2);
+            g.fillRect(720 - e - 20, e, e + 20, 450 - e * 2);
+        }
+    }
+
+    // half the beam's thickness, s pixels away from the source
+    private static int beamWidth(int s) {
+        return Math.min(84, 22 + s / 4);
     }
 
     // the two slash pictures from the sheet, t goes 0 to 11
