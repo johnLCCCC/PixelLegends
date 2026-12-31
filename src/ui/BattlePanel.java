@@ -41,6 +41,7 @@ import java.awt.image.LookupOp;
 import java.awt.image.ByteLookupTable;
 import ui.RaidEffects.AntiSpiralDeathEffect;
 import ui.RaidEffects.WarlordDeathEffect;
+import ui.RaidEffects.StormSky;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -333,6 +334,13 @@ public class BattlePanel extends JPanel {
         if (background != null) {
             field.drawImage(background, -8, 0, getWidth() + 16, getHeight(), null);
         }
+
+        // the sky turns once the dragon appears in the cutscene
+        if (battle.getRaid() != null && battle.getRaidBoss() == data.RaidBoss.WARLORD
+                && ((entity.Awakening) battle.getEnemies().get(0)).isAwakened()
+                && battle.getAwakenTimer() < 46) {
+            StormSky.draw(field);
+        }        
 
         List<Unit> units = new ArrayList<>(battle.getHeroes());
         units.addAll(battle.getEnemies());
@@ -675,6 +683,16 @@ public class BattlePanel extends JPanel {
             g2.dispose();
         }
 
+        boolean enraged = u instanceof entity.Warlord && ((entity.Warlord) u).isEnraged();
+        if (enraged && img != null) { // pulsing red outline behind him
+            int size = System.currentTimeMillis() / 150 % 2 == 0 ? 3 : 5;
+            Image red = tint(u, img, new Color(255, 30, 40));
+            g.drawImage(red, left + shake - size, top, w, h, null);
+            g.drawImage(red, left + shake + size, top, w, h, null);
+            g.drawImage(red, left + shake, top - size, w, h, null);
+            g.drawImage(red, left + shake, top + size, w, h, null);
+        }
+
         boolean hidden = u == battle.getEffectCaster() && u.getName().equals("Gojo")
         && !battle.getEffectTargets().isEmpty(); // GojoEffect draws him itself
         if (hidden) {
@@ -695,6 +713,12 @@ public class BattlePanel extends JPanel {
 
         drawHpBar(g, u, x - 5, top - 22, 70);
         drawManaBar(g, u, x - 5, top - 8, 70);
+
+        if (enraged) {
+            g.setColor(new Color(255, 70, 70));
+            g.setFont(util.GameFont.of(Font.BOLD, 14));
+            g.drawString("ENRAGED", x - 5, top - 28);
+        }
 
         if (u.getDamageTimer() > 0 && !battle.getSpecialDamage().hasPopup(u)) {
             boolean big = u.getLastDamage() >= u.getMaxHp() / 5;

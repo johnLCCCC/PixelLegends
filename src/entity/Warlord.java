@@ -15,6 +15,16 @@ public class Warlord extends Enemy implements Awakening {
         attack = attack * 6 / 5; // 20% stronger
     }
 
+    public boolean isEnraged() {
+        return isAlive() && getHp() < getMaxHp() * 3 / 10; // below 30% HP
+    }
+
+    @Override
+    public int getAttack() {
+        int base = super.getAttack();
+        return isEnraged() ? base * 5 / 4 : base; // +25%
+    }
+
     @Override
     public boolean isAwakened() { return awakened; }
 
