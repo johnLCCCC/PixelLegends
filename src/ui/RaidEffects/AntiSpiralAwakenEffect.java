@@ -9,6 +9,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Polygon;
 import java.awt.image.BufferedImage;
 import util.SpriteLoader;
 
@@ -208,12 +209,39 @@ public class AntiSpiralAwakenEffect {
         // slit, face, teeth, rage, shatter
         int frame = t < 5 ? 0 : t < 11 ? 1 : t < 17 ? 2 : t < 24 ? 3 : 4;
         int jolt = t >= 17 ? (t % 2 == 0 ? 6 : -6) : 0;
-        drawFrame(g, frame, 350 + jolt, 225, 330 + t * 3);
+        if (frame == 4) drawTorn(g, 350 + jolt, 330 + t * 3, t);
+        else drawFrame(g, frame, 350 + jolt, 225, 330 + t * 3);
 
         int bar = Math.min(50, (t + 1) * 15);
         g.setColor(Color.BLACK);
         g.fillRect(-20, 0, 740, bar);
         g.fillRect(-20, 450 - bar, 740, bar);
+    }
+
+    // the shatter frame cut into a jagged shape, so its flat sides never show
+    private static void drawTorn(Graphics g, int cx, int h, int t) {
+        int half = (FRAMES[4][1] - FRAMES[4][0]) * h / (BOTTOM - TOP) / 2;
+        Polygon torn = new Polygon();
+        for (int i = 0; i < 40; i++) {
+            double a = i * Math.PI / 20;
+            double reach = i % 2 == 0 ? 1.0 : 0.62 + Math.floorMod(i * 7, 5) * 0.05;
+            torn.addPoint(cx + (int) (Math.cos(a) * half * reach),
+                    225 + (int) (Math.sin(a) * h / 2 * reach));
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.clip(torn);
+        drawFrame(g2, 4, cx, 225, h);
+        g2.dispose();
+
+        Color[] colors = {PURPLE, RED, Color.WHITE};
+        for (int i = 0; i < 40; i++) { // shards flying out of the tear
+            double a = i * 2.4;
+            int far = half - 10 + Math.floorMod(i * 29 + t * 22, 110);
+            int size = 4 + i % 3 * 4;
+            g.setColor(colors[i % 3]);
+            g.fillRect(cx + (int) (Math.cos(a) * far), 225 + (int) (Math.sin(a) * far * 1.3),
+                    size, size);
+        }
     }
 
     // one sheet frame centered on (cx, cy), h pixels tall
