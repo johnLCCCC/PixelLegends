@@ -3,6 +3,8 @@ package ui;
 import data.Gear;
 import data.PlayerData;
 import data.RaidMode;
+import ui.Border.PixelBorder;
+
 import java.awt.*;
 import java.text.DecimalFormat;
 import java.util.function.Consumer;

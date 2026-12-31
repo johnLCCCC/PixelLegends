@@ -3,6 +3,11 @@ package ui;
 import data.PlayerData;
 import data.Rarity;
 import entity.Hero;
+import ui.Border.DivineBorder;
+import ui.Border.PixelBorder;
+import ui.Border.RoundedBorder;
+import ui.Border.SecretBorder;
+
 import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;

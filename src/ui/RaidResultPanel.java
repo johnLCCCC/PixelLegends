@@ -4,6 +4,7 @@ import data.Gear;
 import java.awt.*;
 import javax.swing.*;
 import system.BattleManager;
+import ui.Border.PixelBorder;
 
 public class RaidResultPanel extends JPanel {
     private final Runnable again, exit;

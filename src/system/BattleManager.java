@@ -12,9 +12,10 @@ import entity.Warlord;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
 import ui.SpecialEffects;
-import ui.AwakenEffect;
-import ui.BeamEffect;
+import ui.RaidEffects.AwakenEffect;
+import ui.RaidEffects.BeamEffect;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;

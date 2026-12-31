@@ -1,6 +1,8 @@
 package ui;
 
 import data.Rarity;
+import ui.Border.SecretBorder;
+
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;

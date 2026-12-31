@@ -1,4 +1,4 @@
-package ui;
+package ui.Border;
 
 import java.awt.*;
 import javax.swing.border.AbstractBorder;

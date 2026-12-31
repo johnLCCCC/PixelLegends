@@ -3,6 +3,8 @@ package ui;
 import java.awt.*;
 import javax.swing.*;
 
+import ui.Border.PixelBorder;
+
 public class PlayPanel extends JPanel {
     public PlayPanel(Runnable openRaids) {
         setLayout(new GridLayout(4, 1, 0, 8));

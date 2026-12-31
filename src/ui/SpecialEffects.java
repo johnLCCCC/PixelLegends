@@ -1,6 +1,16 @@
 package ui;
 
 import entity.Unit;
+import ui.HeroSpecials.EscanorEffect;
+import ui.HeroSpecials.FrierenEffect;
+import ui.HeroSpecials.GojoEffect;
+import ui.HeroSpecials.GokuEffect;
+import ui.HeroSpecials.JinwooEffect;
+import ui.HeroSpecials.JuliusEffect;
+import ui.HeroSpecials.RimuruEffect;
+import ui.HeroSpecials.SaitamaEffect;
+import ui.HeroSpecials.YujiEffect;
+
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Font;

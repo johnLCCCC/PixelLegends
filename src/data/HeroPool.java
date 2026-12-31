@@ -14,24 +14,24 @@ public class HeroPool {
     static {
   
         add("Saitama", Rarity.DIVINE, "Fighter", "Nature");  
-        add("Gojo", Rarity.DIVINE, "Ranged", "Light"); 
-
+         
         add("Jinwoo", Rarity.SECRET, "Fighter", "Dark");
         add("Anos", Rarity.SECRET, "Fighter", "Dark");
         add("Yuji", Rarity.SECRET, "Fighter", "Dark");
         add("Frieren", Rarity.SECRET, "Fighter", "Light");
-        add("Rimuru", Rarity.SECRET, "Range", "Dark");
+        add("Gojo", Rarity.SECRET, "Ranged", "Light");
         
+        add("Rimuru", Rarity.MYTHIC, "Range", "Dark");
         add("Julius", Rarity.MYTHIC, "Ranged", "Light");    
         add("Goku", Rarity.MYTHIC, "Ranged", "Light");
         add("Sukuna", Rarity.MYTHIC, "Fighter", "Dark");
         add("Naruto", Rarity.MYTHIC, "Fighter", "Fire");
         add("Escanor", Rarity.MYTHIC, "Fighter", "Fire");
         add("Broly", Rarity.MYTHIC, "Fighter", "Nature");
+        add("Vegeta", Rarity.LEGENDARY, "Ranged", "Light");
         
         add("Orihime", Rarity.LEGENDARY, "Healer", "Light");
         add("Ichigo", Rarity.LEGENDARY, "Fighter", "Dark");
-        add("Vegeta", Rarity.LEGENDARY, "Ranged", "Light");
         add("Itachi", Rarity.LEGENDARY, "Ranged", "Fire");
         add("Luffy", Rarity.LEGENDARY, "Tank", "Fire");
         add("King", Rarity.LEGENDARY, "Fighter", "Fire");
@@ -46,11 +46,11 @@ public class HeroPool {
         add("Rengoku", Rarity.EPIC, "Fighter", "Fire");
         add("Natsu", Rarity.EPIC, "Fighter", "Fire");
         add("Edward", Rarity.EPIC, "Tank", "Light");
-        add("Sasuke", Rarity.EPIC, "Fighter", "Dark");
-        add("Sanji", Rarity.EPIC, "Fighter", "Fire");
-        add("Ulti", Rarity.EPIC, "Fighter", "Dark");
-        add("Black Maria", Rarity.EPIC, "Ranged", "Dark");
-
+        
+        add("Sasuke", Rarity.RARE, "Fighter", "Dark");
+        add("Sanji", Rarity.RARE, "Fighter", "Fire");
+        add("Ulti", Rarity.RARE, "Fighter", "Dark");
+        add("Black Maria", Rarity.RARE, "Ranged", "Dark");
         add("Tanjiro", Rarity.RARE, "Fighter", "Water");
         add("Killua", Rarity.RARE, "Fighter", "Light");
         add("Gon", Rarity.RARE, "Fighter", "Nature");

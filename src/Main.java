@@ -1,4 +1,5 @@
 import javax.swing.SwingUtilities;
+
 import ui.GameFrame;
 
 public class Main {

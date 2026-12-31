@@ -1,4 +1,4 @@
-package ui;
+package ui.HeroSpecials;
 
 import entity.Unit;
 import java.awt.AlphaComposite;

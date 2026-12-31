@@ -16,6 +16,10 @@ import java.util.Map;
 import java.util.Set;
 import javax.swing.*;
 import system.SummonSystem;
+import ui.Border.DivineBorder;
+import ui.Border.PixelBorder;
+import ui.Border.RoundedBorder;
+import ui.Border.SecretBorder;
 import util.SpriteLoader;
 
 public class SummonPanel extends JPanel {
