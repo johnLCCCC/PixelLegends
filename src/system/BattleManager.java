@@ -12,7 +12,7 @@ import entity.Warlord;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
+import ui.RaidEffects.WarlordDeathEffect;
 import ui.SpecialEffects;
 import ui.RaidEffects.AwakenEffect;
 import ui.RaidEffects.BeamEffect;
@@ -62,11 +62,13 @@ public class BattleManager {
     }
 
     public void update() {
-        if (raid != null && !deathDone && bossFinished()) {
-        if (deathTimer == 0) deathTimer = AntiSpiralDeathEffect.TICKS;
-        else if (--deathTimer == 0) deathDone = true;
-        return;
-    }
+        // waits for the last attack or special to finish before he dies
+        if (raid != null && !deathDone && turnTimer == 0 && caster == null
+                && !specialDamage.isActive() && bossFinished()) {
+            if (deathTimer == 0) deathTimer = deathTicks();
+            else if (--deathTimer == 0) deathDone = true;
+            return;
+        }
         if (shakeTimer > 0) shakeTimer--;
         payKills();
         if (awakenTimer > 0) { // battle pauses while he awakens
@@ -435,7 +437,11 @@ public class BattleManager {
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
-        if (deathTimer > 0) return AntiSpiralDeathEffect.shake(getDeathAge());
+        if (deathTimer > 0) {
+            return raidBoss == RaidBoss.ANTI_SPIRAL
+                    ? AntiSpiralDeathEffect.shake(getDeathAge())
+                    : WarlordDeathEffect.shake(getDeathAge());
+        }
         if (beamTimer > 0) {
             return raidBoss == RaidBoss.ANTI_SPIRAL
                     ? AntiSpiralAttackEffect.shake(bossAwakened(), getBeamAge())
@@ -483,18 +489,28 @@ public class BattleManager {
     public int getBeamAge() { return beamTimer > 0 ? attackTicks() - beamTimer : -1; }
     public List<Unit> getBeamTargets() { return beamTargets; }
 
-    private boolean bossFinished() {
-        Enemy b = enemies.get(0);
-        return b instanceof AntiSpiral && !b.isAlive()
-                && (raid == RaidMode.NORMAL || ((AntiSpiral) b).isAwakened());
-    }
-
     // keeps him on screen until the death animation takes over
     public boolean isBossStanding(Unit u) {
         return raid != null && !deathDone && u == enemies.get(0) && bossFinished();
     }
 
+    private boolean bossFinished() {
+        Enemy b = enemies.get(0);
+        return b instanceof Awakening && !b.isAlive()
+                && (raid == RaidMode.NORMAL || ((Awakening) b).isAwakened());
+    }
+
+    private int deathTicks() {
+        return raidBoss == RaidBoss.ANTI_SPIRAL
+                ? AntiSpiralDeathEffect.TICKS : WarlordDeathEffect.TICKS;
+    }
+
     public int getDeathAge() {
-        return deathTimer > 0 ? AntiSpiralDeathEffect.TICKS - deathTimer : -1;
+        return deathTimer > 0 ? deathTicks() - deathTimer : -1;
+    }
+
+    // stops him from reappearing after the death animation
+    public boolean isBossGone(Unit u) {
+        return deathDone && u == enemies.get(0);
     }
 }

@@ -40,6 +40,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.image.LookupOp;
 import java.awt.image.ByteLookupTable;
 import ui.RaidEffects.AntiSpiralDeathEffect;
+import ui.RaidEffects.WarlordDeathEffect;
 
 public class BattlePanel extends JPanel {
     private final PlayerData player;
@@ -337,7 +338,8 @@ public class BattlePanel extends JPanel {
         units.addAll(battle.getEnemies());
         units.sort(Comparator.comparingInt(Unit::getDrawY));
         for (Unit u : units) {
-            if (battle.getDeathAge() >= 0 && u instanceof entity.AntiSpiral) continue;
+            if (battle.isBossGone(u)
+                    || battle.getDeathAge() >= 0 && u instanceof entity.Awakening) continue;
             if (battle.getAwakenTimer() > 0 && u instanceof entity.Awakening) continue;
             boolean warlord = u instanceof entity.Warlord && u.isAlive();
             boolean spiral = u instanceof entity.AntiSpiral && u.isAlive();
@@ -382,7 +384,12 @@ public class BattlePanel extends JPanel {
         }
 
         if (battle.getDeathAge() >= 0) {
-            AntiSpiralDeathEffect.draw(field, battle.getEnemies().get(0), battle.getDeathAge());
+            Enemy boss = battle.getEnemies().get(0);
+            if (boss instanceof entity.Warlord) {
+                WarlordDeathEffect.draw(field, boss, battle.getDeathAge());
+            } else {
+                AntiSpiralDeathEffect.draw(field, boss, battle.getDeathAge());
+            }
         }
 
         field.dispose();
