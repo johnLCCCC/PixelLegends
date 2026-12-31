@@ -39,7 +39,7 @@ public class RaidResultPanel extends JPanel {
                 win ? new Color(255, 210, 80) : Color.RED, 20), BorderLayout.CENTER);
         header.add(close, BorderLayout.EAST);
         add(header);
-        add(label("Oni Warlord - " + battle.getRaid().label, Color.WHITE, 14));
+        add(label(battle.getRaidBoss().label + " - " + battle.getRaid().label, Color.WHITE, 14));
 
         if (win) {
             add(label("+" + battle.getRewardGems() + " Gems  |  +"

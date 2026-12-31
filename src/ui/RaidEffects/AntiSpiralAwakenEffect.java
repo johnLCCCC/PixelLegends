@@ -1,0 +1,181 @@
+package ui.RaidEffects;
+
+import entity.Unit;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import util.SpriteLoader;
+
+// Anti Spiral calls the Granzeboma: charge, rift close-up, flash, landing
+public class AntiSpiralAwakenEffect {
+    public static final int TICKS = 90; // same length as the Warlord's
+
+    private static final Image BEFORE = SpriteLoader.load("assets/enemies/AntiSpiral.png");
+    private static final Image AFTER = SpriteLoader.load("assets/enemies/AntiSpiralPhase2.png");
+    private static final Image SHEET = SpriteLoader.load("assets/effects/AntiSpiralRift.png");
+    private static final Image SHADOW = shadow(AFTER);
+
+    // left and right of each frame, measured on a 1344 x 756 sheet
+    private static final int[][] FRAMES = {
+        {18, 210}, {235, 440}, {458, 668}, {670, 894}, {896, 1121}, {1135, 1322}
+    };
+    private static final int TOP = 186, BOTTOM = 570;
+
+    private static final Color RED = new Color(230, 30, 60);
+    private static final Color PURPLE = new Color(140, 60, 230);
+
+    // age goes 0 to TICKS - 1
+    public static void draw(Graphics g, Unit boss, int age) {
+        int x = boss.getDrawX() + 30;
+        int floor = boss.getDrawY() + 60;
+        int h = boss.getSpriteHeight();
+
+        if (age >= 20 && age < 50) {
+            drawRift(g, age - 20);
+            return;
+        }
+        if (age >= 50 && age < 54) { // flash with a black Granzeboma
+            g.setColor(age < 52 ? Color.WHITE : RED);
+            g.fillRect(-20, 0, 740, 450);
+            drawStanding(g, SHADOW, x - 20, floor, h * 5 / 4);
+            return;
+        }
+
+        // darken the arena, then brighten at the end
+        int dim = Math.max(0, Math.min(180, Math.min(age * 14, (TICKS - 1 - age) * 18)));
+        g.setColor(new Color(15, 0, 25, dim));
+        g.fillRect(-20, 0, 740, 450);
+
+        if (age < 20) { // charging
+            int mid = floor - 85;
+            for (int i = 0; i < 28; i++) { // pixels pulled into him
+                double a = i * Math.PI / 14;
+                int far = 130 - (age * 8 + i * 19) % 115;
+                int size = i % 3 == 0 ? 8 : 5;
+                g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? RED : PURPLE);
+                g.fillRect(x + (int) (Math.cos(a) * far), mid + (int) (Math.sin(a) * far), size, size);
+            }
+            drawStanding(g, BEFORE, x + (age % 2 == 0 ? 4 : -4), floor, 170);
+            return;
+        }
+
+        int t = age - 54;
+
+        // the torn space stays behind him and shrinks away
+        int rift = 300 - Math.max(0, t - 20) * 16;
+        if (rift > 0) drawFrame(g, 5, x, floor - h / 2, rift);
+
+        int fall = t < 6 ? (6 - t) * 55 : 0; // drops from above
+        drawStanding(g, AFTER, x, floor - fall, h);
+
+        int land = t - 6;
+        if (land >= 0 && land < 14) { // shockwave rings and rocks
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setStroke(new BasicStroke(6));
+            for (int i = 0; i < 3; i++) {
+                int r = land * 32 - i * 55;
+                if (r <= 0) continue;
+                g2.setColor(i == 0 ? Color.WHITE : i == 1 ? RED : PURPLE);
+                g2.drawOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+            }
+            g2.dispose();
+
+            for (int i = 0; i < 22; i++) {
+                int px = x + ((i * 47) % 30 - 15) * land;
+                int py = floor - land * (12 + i % 5 * 3) + land * land;
+                int size = 6 + i % 3 * 4;
+                g.setColor(i % 4 == 0 ? RED : new Color(70, 55, 90));
+                g.fillRect(px, py, size, size);
+            }
+        }
+
+        if (t >= 10 && age < 86) drawBanner(g, t - 10);
+
+        if (land >= 0 && land < 4) { // impact flash
+            g.setColor(new Color(255, 255, 255, 190 - land * 45));
+            g.fillRect(-20, 0, 740, 450);
+        }
+    }
+
+    // screen shake: rumble, then a hard slam when it lands
+    public static int shake(int age) {
+        int power = age < 20 ? 2 + age / 6
+                : age >= 37 && age < 50 ? 6
+                : age >= 60 && age < 76 ? 76 - age : 0;
+        return age % 2 == 0 ? power : -power;
+    }
+
+    // close-up of the rift opening, t goes 0 to 29
+    private static void drawRift(Graphics g, int t) {
+        g.setColor(new Color(10, 0, 18));
+        g.fillRect(-20, 0, 740, 450);
+
+        for (int i = 0; i < 30; i++) { // speed lines
+            int lx = 700 - (t * 60 + i * 131) % 900;
+            g.setColor(i % 2 == 0 ? RED : PURPLE);
+            g.fillRect(lx, 50 + (i * 47) % 350, 70 + i % 5 * 30, 2 + i % 3);
+        }
+
+        // slit, face, teeth, rage, shatter
+        int frame = t < 5 ? 0 : t < 11 ? 1 : t < 17 ? 2 : t < 24 ? 3 : 4;
+        int jolt = t >= 17 ? (t % 2 == 0 ? 6 : -6) : 0;
+        drawFrame(g, frame, 350 + jolt, 225, 330 + t * 3);
+
+        int bar = Math.min(50, (t + 1) * 15);
+        g.setColor(Color.BLACK);
+        g.fillRect(-20, 0, 740, bar);
+        g.fillRect(-20, 450 - bar, 740, bar);
+    }
+
+    // one sheet frame centered on (cx, cy), h pixels tall
+    private static void drawFrame(Graphics g, int i, int cx, int cy, int h) {
+        if (SHEET == null) return;
+        double sx = SHEET.getWidth(null) / 1344.0, sy = SHEET.getHeight(null) / 756.0;
+        int w = (FRAMES[i][1] - FRAMES[i][0]) * h / (BOTTOM - TOP);
+        g.drawImage(SHEET, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2,
+                (int) (FRAMES[i][0] * sx), (int) (TOP * sy),
+                (int) (FRAMES[i][1] * sx), (int) (BOTTOM * sy), null);
+    }
+
+    private static void drawBanner(Graphics g, int t) {
+        int slide = Math.max(0, 6 - t) * 120; // flies in from the right
+        g.setColor(new Color(0, 0, 0, 210));
+        g.fillRect(-20 + slide, 110, 740, 56);
+        g.setColor(RED);
+        g.fillRect(-20 + slide, 110, 740, 3);
+        g.fillRect(-20 + slide, 163, 740, 3);
+
+        String text = "THE ANTI-SPIRAL DESCENDS";
+        g.setFont(util.GameFont.of(Font.BOLD, 28));
+        int x = 350 - g.getFontMetrics().stringWidth(text) / 2 + slide;
+        g.setColor(PURPLE);
+        g.drawString(text, x + 4, 152);
+        g.setColor(Color.WHITE);
+        g.drawString(text, x, 148);
+    }
+
+    private static void drawStanding(Graphics g, Image img, int x, int floor, int h) {
+        if (img == null) return;
+        int w = img.getWidth(null) * h / img.getHeight(null);
+        g.drawImage(img, x - w / 2, floor - h, w, h, null);
+    }
+
+    // a black copy of a picture, made once
+    private static Image shadow(Image img) {
+        if (img == null) return null;
+        BufferedImage out = new BufferedImage(img.getWidth(null), img.getHeight(null),
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(img, 0, 0, null);
+        g.setComposite(AlphaComposite.SrcAtop);
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, out.getWidth(), out.getHeight());
+        g.dispose();
+        return out;
+    }
+}

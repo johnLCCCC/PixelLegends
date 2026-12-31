@@ -16,6 +16,11 @@ import java.util.List;
 import ui.SpecialEffects;
 import ui.RaidEffects.AwakenEffect;
 import ui.RaidEffects.BeamEffect;
+import ui.RaidEffects.AntiSpiralAwakenEffect;
+import ui.RaidEffects.AntiSpiralAttackEffect;
+import data.RaidBoss;
+import entity.AntiSpiral;
+import entity.Awakening;
 
 public class BattleManager {
     private static final int TURN_DELAY = 14;
@@ -35,6 +40,7 @@ public class BattleManager {
     private int rewardOre;
 
     private RaidMode raid = null;   // null = Infinite
+    private RaidBoss raidBoss = RaidBoss.WARLORD;
     private String raidResult = ""; // "VICTORY" or "DEFEAT"
     private int rewardGems;
     private Gear rewardGear;
@@ -185,8 +191,8 @@ public class BattleManager {
             else defeatTimer = 60;
         } else if (firstAlive(enemies) == null) {
             if (raid != null && raid != RaidMode.NORMAL
-                        && !((Warlord) enemies.get(0)).isAwakened()) awaken();
-                else if (raid != null) winRaid();
+                        && !((Awakening) enemies.get(0)).isAwakened()) awaken();
+            else if (raid != null) winRaid();
             else nextWave();
         } else {
             takeTurn();
@@ -240,8 +246,9 @@ public class BattleManager {
             } else {
                 castSkill(a, picked, target);
             }
-            } else if (a instanceof Warlord && ((Warlord) a).isAwakened()) {
-                beamTimer = BeamEffect.TICKS;
+            } else if (a instanceof AntiSpiral
+                    || (a instanceof Warlord && ((Warlord) a).isAwakened())) {
+                beamTimer = attackTicks();
                 beamTargets = new ArrayList<>(picked);
         } else {
             if (a instanceof Boss || a instanceof Warlord) shakeTimer = 10;
@@ -320,7 +327,9 @@ public class BattleManager {
         if (raid != null) {
             double scale = raid == RaidMode.NORMAL ? 1.0
                     : raid == RaidMode.HARD ? 1.6 : 2.4;
-            enemies.add(new entity.Warlord(scale, 560, 270));
+            enemies.add(raidBoss == RaidBoss.ANTI_SPIRAL
+                    ? new AntiSpiral(scale, 560, 270)
+                    : new Warlord(scale, 560, 270));
         } else if (wave % 10 == 0) {
             enemies.add(new Boss(wave, 500, 270));
         } else {
@@ -331,7 +340,8 @@ public class BattleManager {
         if (!heroLine.isEmpty()) enemyLine.addAll(enemies); // round carries over
     }
 
-    public void startRaid(RaidMode mode) {
+    public void startRaid(RaidBoss boss, RaidMode mode) {
+        raidBoss = boss;
         raid = mode;
         raidResult = "";
         defeatTimer = 0;
@@ -377,12 +387,14 @@ public class BattleManager {
     }
 
     private void awaken() {
-        ((Warlord) enemies.get(0)).awaken();
+        ((Awakening) enemies.get(0)).awaken();
         for (Hero h : heroes) {
             if (h.isAlive()) h.healPercent(30);
         }
-        awakenTimer = AwakenEffect.TICKS; // about 3 seconds
+        awakenTimer = AwakenEffect.TICKS; // both cutscenes are 90 ticks
     }
+
+    public RaidBoss getRaidBoss() { return raidBoss; }
 
     public int getWaveBonus() { return waveBonus; }
 
@@ -413,25 +425,47 @@ public class BattleManager {
 
     // how far to move the battlefield, 0 = still
     public int getShake() {
-        if (beamTimer > 0) return BeamEffect.shake(getBeamAge());
-        if (awakenTimer > 0) return AwakenEffect.shake(AwakenEffect.TICKS - awakenTimer);
+        if (beamTimer > 0) {
+            return raidBoss == RaidBoss.ANTI_SPIRAL
+                    ? AntiSpiralAttackEffect.shake(bossAwakened(), getBeamAge())
+                    : BeamEffect.shake(getBeamAge());
+        }
+        if (awakenTimer > 0) {
+            int age = AwakenEffect.TICKS - awakenTimer;
+            return raidBoss == RaidBoss.ANTI_SPIRAL
+                    ? AntiSpiralAwakenEffect.shake(age) : AwakenEffect.shake(age);
+        }
         if (shakeTimer == 0 || shakeTimer > 6) return 0; // waits for the hit to land
         return shakeTimer % 2 == 0 ? 5 : -5;
     }
 
+    private boolean bossAwakened() {
+        return ((Awakening) enemies.get(0)).isAwakened();
+    }
+
+    // the boss's special attack: Warlord's beam or Anti Spiral's galaxies
+    private int attackTicks() {
+        return raidBoss == RaidBoss.ANTI_SPIRAL
+                ? AntiSpiralAttackEffect.ticks(bossAwakened()) : BeamEffect.TICKS;
+    }
+
     private void updateBeam() {
         beamTimer--;
-        if (beamTimer == BeamEffect.TICKS - BeamEffect.HIT) { // the beam hits
-            Unit dragon = enemies.get(0);
-            dragon.startAttack(beamTargets.get(0));
+        int hitTick = raidBoss == RaidBoss.ANTI_SPIRAL
+                ? AntiSpiralAttackEffect.hitTick(bossAwakened()) : BeamEffect.HIT;
+
+        if (beamTimer == attackTicks() - hitTick) { // the attack lands
+            Unit boss = enemies.get(0);
+            if (boss instanceof AntiSpiral) boss.gainMana(20); // no dash
+            else boss.startAttack(beamTargets.get(0));
             for (Unit t : beamTargets) {
-                dragon.hit(t, dragon.getAttack() * dragon.damagePercent() / 100);
+                boss.hit(t, boss.getAttack() * boss.damagePercent() / 100);
                 t.clearShot(); // no energy orb
             }
         }
         if (beamTimer == 0) turnTimer = TURN_DELAY;
     }
 
-    public int getBeamAge() { return beamTimer > 0 ? BeamEffect.TICKS - beamTimer : -1; }
+    public int getBeamAge() { return beamTimer > 0 ? attackTicks() - beamTimer : -1; }
     public List<Unit> getBeamTargets() { return beamTargets; }
 }

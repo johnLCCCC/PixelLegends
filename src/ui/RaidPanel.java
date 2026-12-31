@@ -2,12 +2,13 @@ package ui;
 
 import data.Gear;
 import data.PlayerData;
+import data.RaidBoss;
 import data.RaidMode;
 import ui.Border.PixelBorder;
 
 import java.awt.*;
 import java.text.DecimalFormat;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import javax.swing.*;
 import util.SpriteLoader;
 
@@ -21,20 +22,21 @@ public class RaidPanel extends JPanel {
     private int rise = 0; // moves the embers
 
     private final PlayerData player;
-    private final Consumer<RaidMode> onStart;
     private final JButton prev = button("<", GRAY);
     private final JButton next = button(">", RED);
+    private final JButton[] tabs = new JButton[RaidBoss.values().length];
+    private final ImageIcon[] icons = new ImageIcon[RaidBoss.values().length];
     private final JLabel preview = label("", Color.WHITE, 13);
+    private final JLabel bossName = label("", new Color(255, 90, 110), 20);
     private final JLabel details = label("", Color.WHITE, 12);
     private final JLabel power = label("", Color.WHITE, 13);
     private final JButton start = button("START RAID", new Color(215, 140, 30));
-    private final ImageIcon boss = loadBoss();
+    private RaidBoss boss = RaidBoss.WARLORD; // selected boss
     private int index = 0; // selected difficulty
     private boolean showInfo = false;
 
-    public RaidPanel(PlayerData player, Consumer<RaidMode> onStart) {
+    public RaidPanel(PlayerData player, BiConsumer<RaidBoss, RaidMode> onStart) {
         this.player = player;
-        this.onStart = onStart;
         setLayout(null);
         setBackground(new Color(40, 32, 80));
         setBorder(new PixelBorder(new Color(255, 90, 70))); // red
@@ -45,14 +47,21 @@ public class RaidPanel extends JPanel {
         place(close, 585, 8, 45, 28);
 
         // boss tabs
-        place(button("Oni Warlord", RED), 15, 42, 140, 30);
-        JButton soon = button("Coming Soon", GRAY);
-        soon.setEnabled(false);
-        place(soon, 160, 42, 140, 30);
+        for (RaidBoss b : RaidBoss.values()) {
+            int i = b.ordinal();
+            icons[i] = loadIcon(b.image);
+            tabs[i] = button(b.label, GRAY);
+            tabs[i].addActionListener(e -> {
+                boss = b;
+                showPreview();
+                showMode();
+            });
+            place(tabs[i], 15 + i * 145, 42, 140, 30);
+        }
 
         preview.setBorder(BorderFactory.createLineBorder(GRAY, 2));
         place(preview, 15, 80, 285, 200);
-        place(label("ONI WARLORD", new Color(255, 90, 110), 20), 15, 284, 285, 26);
+        place(bossName, 15, 284, 285, 26);
 
         JButton info = button("Boss Info + Drops", BLUE);
         info.addActionListener(e -> {
@@ -74,7 +83,7 @@ public class RaidPanel extends JPanel {
         place(power, 320, 316, 305, 30);
 
         start.setFont(util.GameFont.of(Font.BOLD, 18));
-        start.addActionListener(e -> onStart.accept(RaidMode.values()[index]));
+        start.addActionListener(e -> onStart.accept(boss, RaidMode.values()[index]));
         place(start, 170, 365, 300, 45);
 
         new Timer(50, e -> {
@@ -100,11 +109,12 @@ public class RaidPanel extends JPanel {
 
     private void showMode() {
         RaidMode mode = RaidMode.values()[index];
+        int required = boss.requiredPower(mode);
         DecimalFormat number = new DecimalFormat("0.###");
 
         StringBuilder html = new StringBuilder("<html><center>");
         html.append("<h2>").append(mode.label.toUpperCase()).append("</h2>")
-            .append("Required PWR: ").append(mode.requiredPower).append("<br>")
+            .append("Required PWR: ").append(required).append("<br>")
             .append("Gems: ").append(mode.minGems).append("-").append(mode.maxGems)
             .append("<br><br>GEAR ODDS<br>");
 
@@ -118,7 +128,7 @@ public class RaidPanel extends JPanel {
         details.setText(html.append("</center></html>").toString());
         details.setBorder(BorderFactory.createLineBorder(MODE_COLORS[index], 3));
 
-        boolean open = player.getTeamPower() >= mode.requiredPower;
+        boolean open = player.getTeamPower() >= required;
         power.setText("Your PWR: " + player.getTeamPower()
                 + (open ? "  -  Ready" : "  -  Too low"));
         power.setForeground(open ? MODE_COLORS[0] : MODE_COLORS[2]);
@@ -132,19 +142,27 @@ public class RaidPanel extends JPanel {
     }
 
     private void showPreview() {
-        preview.setIcon(showInfo ? null : boss);
+        for (RaidBoss b : RaidBoss.values()) {
+            tabs[b.ordinal()].setBackground(b == boss ? RED : GRAY);
+        }
+        bossName.setText(boss.label.toUpperCase());
+
+        ImageIcon icon = icons[boss.ordinal()];
+        preview.setIcon(showInfo ? null : icon);
         if (showInfo) {
-            preview.setText("<html><center>Hits your whole team at once.<br>"
-                    + "Its Rage hits even harder.<br><br>"
-                    + "Drops one gear per win.</center></html>");
+            String text = boss == RaidBoss.WARLORD
+                    ? "Hits your whole team at once.<br>Its Rage hits even harder."
+                    : "Hits your whole team at once.<br>Stronger than the Warlord.";
+            preview.setText("<html><center>" + text
+                    + "<br><br>Drops one gear per win.</center></html>");
         } else {
-            preview.setText(boss == null ? "No image" : "");
+            preview.setText(icon == null ? "No image" : "");
         }
     }
 
     // fits the boss inside the preview box
-    private static ImageIcon loadBoss() {
-        Image img = SpriteLoader.load("assets/enemies/Warlord.png");
+    private static ImageIcon loadIcon(String path) {
+        Image img = SpriteLoader.load(path);
         if (img == null) return null;
         double scale = Math.min(275.0 / img.getWidth(null), 190.0 / img.getHeight(null));
         return new ImageIcon(img.getScaledInstance(

@@ -22,6 +22,8 @@ import system.BattleManager;
 import ui.Border.SecretBorder;
 import ui.RaidEffects.AwakenEffect;
 import ui.RaidEffects.BeamEffect;
+import ui.RaidEffects.AntiSpiralAwakenEffect;
+import ui.RaidEffects.AntiSpiralAttackEffect;
 import util.SpriteLoader;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -66,7 +68,7 @@ public class BattlePanel extends JPanel {
         resultPopup = new RaidResultPanel(
                 () -> {
                     resultPopup.setVisible(false);
-                    battle.startRaid(battle.getRaid());
+                    battle.startRaid(battle.getRaidBoss(), battle.getRaid());
                 },
                 () -> {
                     resultPopup.setVisible(false);
@@ -87,11 +89,11 @@ public class BattlePanel extends JPanel {
         summonPopup.setVisible(false);
         add(summonPopup);
 
-        raidPopup = new RaidPanel(player, mode -> {
+        raidPopup = new RaidPanel(player, (boss, mode) -> {
             raidPopup.setVisible(false);
             popup.setVisible(false);
             summonPopup.setVisible(false);
-            battle.startRaid(mode);
+            battle.startRaid(boss, mode);
             setRaidControls(true);
         });
         raidPopup.setBounds(30, 10, 640, 430);
@@ -334,7 +336,7 @@ public class BattlePanel extends JPanel {
         units.addAll(battle.getEnemies());
         units.sort(Comparator.comparingInt(Unit::getDrawY));
         for (Unit u : units) {
-            if (battle.getAwakenTimer() > 0 && u instanceof entity.Warlord) continue;
+            if (battle.getAwakenTimer() > 0 && u instanceof entity.Awakening) continue;
             boolean warlord = u instanceof entity.Warlord && u.isAlive();
             if (warlord) AwakenEffect.drawAura(field, u, false); // behind him
             drawUnit(field, u);
@@ -356,16 +358,23 @@ public class BattlePanel extends JPanel {
 
         battle.getSpecialDamage().draw(field);
 
+        boolean spiral = battle.getRaidBoss() == data.RaidBoss.ANTI_SPIRAL;
+
         if (battle.getAwakenTimer() > 0) {
-            AwakenEffect.draw(field, battle.getEnemies().get(0),
-                    AwakenEffect.TICKS - battle.getAwakenTimer());
+            int age = AwakenEffect.TICKS - battle.getAwakenTimer();
+            if (spiral) AntiSpiralAwakenEffect.draw(field, battle.getEnemies().get(0), age);
+            else AwakenEffect.draw(field, battle.getEnemies().get(0), age);
         }
 
         if (battle.getBeamAge() >= 0) {
-            BeamEffect.draw(field, battle.getEnemies().get(0),
-                    battle.getBeamTargets(), battle.getBeamAge());
+            Enemy boss = battle.getEnemies().get(0);
+            if (spiral) {
+                AntiSpiralAttackEffect.draw(field, boss, ((entity.Awakening) boss).isAwakened(),
+                        battle.getBeamTargets(), battle.getBeamAge());
+            } else {
+                BeamEffect.draw(field, boss, battle.getBeamTargets(), battle.getBeamAge());
+            }
         }
-
 
         field.dispose();
 
@@ -544,7 +553,7 @@ public class BattlePanel extends JPanel {
         String bossText = (left == 10) ? "BOSS!" : "BOSS IN " + left;
 
         if (battle.getRaid() != null) {
-            drawCentered(g, "ONI WARLORD", 38, 24, new Color(255, 90, 90));
+            drawCentered(g, battle.getRaidBoss().label.toUpperCase(), 38, 24, new Color(255, 90, 90));
             drawCentered(g, battle.getRaid().label + "  |  PWR " + player.getTeamPower(),
                     60, 12, Color.LIGHT_GRAY);
             drawCentered(g, battle.getRaidResult(), 135, 30, Color.YELLOW);
@@ -614,7 +623,7 @@ public class BattlePanel extends JPanel {
         if (!u.isAlive() && !u.hasImpact()) return; // lets the final hit show
 
         int h = u.getSpriteHeight();
-        boolean dragon = u instanceof entity.Warlord && ((entity.Warlord) u).isAwakened();
+        boolean dragon = u instanceof entity.Awakening && ((entity.Awakening) u).isAwakened();
         int x = dragon ? u.getX() : u.getDrawX();
         int y = dragon ? u.getY() : u.getDrawY();
         double step = flashStep(u); // 0 = at home, 1 = in front of the enemy

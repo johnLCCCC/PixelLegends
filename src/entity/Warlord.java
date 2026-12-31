@@ -1,12 +1,13 @@
 package entity;
 
-public class Warlord extends Enemy {
+public class Warlord extends Enemy implements Awakening {
     public Warlord(double scale, int x, int y) {
         super("Warlord", (int) (1400 * scale), (int) (30 * scale), 60, x, y);
     }
 
     private boolean awakened;
 
+    @Override
     public void awaken() {
         awakened = true;
         name = "WarlordPhase2"; // the sprite is loaded by name
@@ -14,6 +15,7 @@ public class Warlord extends Enemy {
         attack = attack * 6 / 5; // 20% stronger
     }
 
+    @Override
     public boolean isAwakened() { return awakened; }
 
     @Override
@@ -24,5 +26,4 @@ public class Warlord extends Enemy {
 
     @Override
     public int damagePercent() { return 500; }
-
 }

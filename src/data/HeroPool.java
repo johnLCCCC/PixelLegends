@@ -13,7 +13,7 @@ public class HeroPool {
 
     static {
   
-        add("Saitama", Rarity.DIVINE, "Fighter", "Nature");  
+        add("Saitama", Rarity.DIVINE, "Fighter", "Nature");
          
         add("Jinwoo", Rarity.SECRET, "Fighter", "Dark");
         add("Anos", Rarity.SECRET, "Fighter", "Dark");
