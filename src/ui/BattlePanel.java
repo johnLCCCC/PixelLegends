@@ -351,6 +351,8 @@ public class BattlePanel extends JPanel {
             SpecialEffects.draw(field, battle.getEffectCaster(), battle.getEffectTargets(), battle.getEffectAge());
         }
 
+        battle.getSpecialDamage().draw(field);
+
         if (battle.getAwakenTimer() > 0) {
             AwakenEffect.draw(field, battle.getEnemies().get(0),
                     AwakenEffect.TICKS - battle.getAwakenTimer());
@@ -662,11 +664,9 @@ public class BattlePanel extends JPanel {
         drawHpBar(g, u, x - 5, top - 22, 70);
         drawManaBar(g, u, x - 5, top - 8, 70);
 
-        if (u.getDamageTimer() > 0) {
-            g.setColor(Color.YELLOW);
-            g.setFont(util.GameFont.of( Font.BOLD, 18));
-            int rise = 20 - u.getDamageTimer();
-            g.drawString("-" + u.getLastDamage(), x + 65, y - rise);
+        if (u.getDamageTimer() > 0 && !battle.getSpecialDamage().hasPopup(u)) {
+            boolean big = u.getLastDamage() >= u.getMaxHp() / 5;
+            DamageText.draw(g, u.getLastDamage(), x + 65, y, 20 - u.getDamageTimer(), big);
         }
 
         if (u.getSkillTimer() > 0 && !u.showsBanner()) {
@@ -683,7 +683,7 @@ public class BattlePanel extends JPanel {
         if (t > 30) return Math.min(1, (30 + u.introTicks() - t) / 6.0); // going
         if (t > 0) return 1; // cut-in
         if (battle.getEffectCaster() != u) return 0;
-        return Math.min(1, (48 - battle.getEffectAge()) / 6.0); // punch, then back
+        return Math.min(1, (SpecialEffects.ticks("Saitama") - battle.getEffectAge()) / 6.0); // punch, then back
     }
 
     // faded colored copies behind a dashing unit

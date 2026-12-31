@@ -40,8 +40,10 @@ public class BattleManager {
     private int shakeTimer = 0;
     private Unit caster, casterTarget; // a hero waiting for the banner to finish
     private int effectTimer = -1;               // -1 = no effect playing
+    private int effectActionTick = -1;
     private int waveBonus = 0;
     private int awakenTimer = 0;
+    private final SpecialDamage specialDamage = new SpecialDamage();
 
     public BattleManager(PlayerData player) {
         this.player = player;
@@ -58,6 +60,7 @@ public class BattleManager {
         }
         for (Hero h : heroes) h.tick();
         for (Enemy e : enemies) e.tick();
+        specialDamage.tickPopups();
 
         if (!raidResult.isEmpty()) return; // raid is over
 
@@ -71,29 +74,105 @@ public class BattleManager {
             updateBeam();
             return;
         }
-        if (caster != null) {
-            if (!heroes.contains(caster)) {
-                caster = null;
-                effectTimer = -1;
-            } else if (caster.getSkillTimer() == 0) { // banner is done
-                int length = SpecialEffects.ticks(caster.getName());
-                boolean effect = length > 0;
-                if (effectTimer < 0) effectTimer = length;
-                if (effectTimer > 0) effectTimer--;
 
-                if (effectTimer == (effect ? 16 : 0)) { // damage lands here
-                    castSkill(caster, Collections.singletonList(casterTarget), casterTarget);
-                    if (effect) {
-                        for (Enemy e : enemies) e.clearShot();
-                    }
-                }
-                if (effectTimer == 0) {
-                    caster = null;
-                    effectTimer = -1;
-                }
-            }
+        if (specialDamage.isActive()) { // extra hits after a special
+            specialDamage.update();
             return;
         }
+
+        if (caster != null) {
+
+            if (!heroes.contains(caster)) {
+
+                // Caster is no longer available
+                caster = null;
+                effectTimer = -1;
+                effectActionTick = -1;
+
+            } else if (caster.getSkillTimer() == 0) {
+
+                // Get this character's animation duration
+                int duration = SpecialEffects.ticks(
+                        caster.getName()
+                );
+
+                boolean hasEffect = duration > 0;
+
+                // Initialize the special timing only once
+                if (effectTimer < 0) {
+
+                    effectTimer = duration;
+
+                    effectActionTick = hasEffect
+                            ? SpecialTiming.actionTick(
+                                    caster.getName(),
+                                    duration
+                            )
+                            : 0;
+                }
+
+                // Advance the animation timer
+                if (effectTimer > 0) {
+                    effectTimer--;
+                }
+
+                // Current animation age
+                int currentAge = hasEffect
+                        ? duration - effectTimer
+                        : 0;
+
+                // Extra hits that are timed to the animation
+                specialDamage.onSpecialTick(caster, getEffectTargets(), enemies, currentAge);
+
+                // Determine whether the gameplay action should happen
+                boolean actionFrame = hasEffect
+                        ? currentAge == effectActionTick
+                        : effectTimer == 0;
+
+                if (actionFrame) {
+
+                 /*   System.out.println(
+                                "[SPECIAL ACTION] "
+                                + caster.getName()
+                                + " | Animation Age: "
+                                + currentAge
+                                + " | Configured Frame: "
+                                + effectActionTick
+                        ); */
+                    // if an earlier hit killed the target, use the next one
+                    Unit victim = casterTarget;
+                    if (!victim.isAlive() && firstAlive(enemies) != null) {
+                        victim = firstAlive(enemies);
+                    }
+                    specialDamage.watch(caster, enemies);
+                    castSkill(
+                            caster,
+                            Collections.singletonList(victim),
+                            victim
+                    );
+                    specialDamage.report();
+
+                    // Clear enemy projectiles for special animations
+                    if (hasEffect) {
+                        for (Enemy e : enemies) {
+                            e.clearShot();
+                        }
+                    }
+                } 
+
+                // Finish the animation
+                if (effectTimer == 0) {
+
+                    startSpecialDamage();
+                    caster = null;
+                    effectTimer = -1;
+                    effectActionTick = -1;
+                }
+            }
+
+            return;
+        }
+
 
         if (turnTimer > 0) {
             turnTimer--;
@@ -111,6 +190,14 @@ public class BattleManager {
         } else {
             takeTurn();
         }
+    }
+
+    private void startSpecialDamage() {
+        List<Unit> hit = new ArrayList<>();
+        if (caster.getSkill() == Skill.BLAST) hit.addAll(enemies);
+        else if (casterTarget.isAlive()) hit.add(casterTarget);
+        else if (firstAlive(enemies) != null) hit.add(firstAlive(enemies));
+        specialDamage.start(caster, hit);
     }
 
     private void takeTurn() {
@@ -141,10 +228,14 @@ public class BattleManager {
         Unit target = picked.get(0);
 
         if (a.getMana() >= 100) {
-            if (a.showsBanner()) { // heroes: banner first
+            if (a.showsBanner()) {
                 a.showSkill(a.getSpecialName());
                 caster = a;
                 casterTarget = target;
+
+                // Prepare a fresh special animation
+                effectTimer = -1;
+                effectActionTick = -1;
             } else {
                 castSkill(a, picked, target);
             }
@@ -221,7 +312,9 @@ public class BattleManager {
         enemies.clear();
         caster = null;
         effectTimer = -1;
+        effectActionTick = -1;
         beamTimer = 0;
+        specialDamage.reset();
 
         if (raid != null) {
             double scale = raid == RaidMode.NORMAL ? 1.0
@@ -315,6 +408,7 @@ public class BattleManager {
         return caster == null ? 0 : SpecialEffects.ticks(caster.getName()) - effectTimer;
     }
     public int getAwakenTimer() { return awakenTimer; }
+    public SpecialDamage getSpecialDamage() { return specialDamage; }
 
     // how far to move the battlefield, 0 = still
     public int getShake() {

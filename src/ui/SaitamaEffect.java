@@ -139,6 +139,12 @@ public class SaitamaEffect {
             frame(g, 5, target.getX() + (age - 100) * 8, floor - 55, 130, Math.max(0f, 1f - (age - 100) / 14f));
         }
 
+        // Raw animation age 126 becomes visual age 100 after the two
+        // cinematic offsets above. This is the actual gameplay action frame.
+        if (age >= 100 && age < 108) {
+            drawFinalImpact(g, me, enemies, age - 100);
+        }
+
         if (age >= 104) { // "OK."
             int head = foot + (int) (43 * k), top = floor - (int) (188 * k);
             g.setColor(Color.BLACK);
@@ -148,6 +154,147 @@ public class SaitamaEffect {
             g.setColor(Color.BLACK);
             g.setFont(util.GameFont.of(Font.BOLD, 20));
             g.drawString("OK.", head - g.getFontMetrics().stringWidth("OK.") / 2, top - 16);
+        }
+    }
+
+    // Final impact at raw animation age 126, when the shared timing system
+    // applies Saitama's skill. Frame 0 is a hard whiteout; later frames are
+    // the expanding shockwave and fragments left by the planetary punch.
+    private static void drawFinalImpact(
+            Graphics g,
+            Unit me,
+            List<? extends Unit> enemies,
+            int t) {
+
+        if (me == null || enemies == null || enemies.isEmpty() || t < 0 || t >= 8) {
+            return;
+        }
+
+        Unit target = enemies.get(0);
+        int cx = target.getX() + 30;
+        int cy = target.getY() + 60 - target.getSpriteHeight() / 2;
+
+        Graphics2D fx = (Graphics2D) g.create();
+        try {
+            if (t == 0) {
+                // The exact action frame: a clean white impact cut with
+                // black silhouettes and a sharp radial burst.
+                fx.setColor(new Color(245, 248, 255, 238));
+                fx.fillRect(-20, -20, 740, 490);
+
+                solid(
+                        fx,
+                        HERO,
+                        me.getX() + 30,
+                        me.getY() + 60,
+                        me.getSpriteHeight(),
+                        Color.BLACK
+                );
+
+                for (Unit enemy : enemies) {
+                    if (enemy == null) {
+                        continue;
+                    }
+
+                    Image enemyImage = SpriteLoader.load(
+                            enemy.getSpriteFolder() + enemy.getName() + ".png"
+                    );
+
+                    solid(
+                            fx,
+                            enemyImage,
+                            enemy.getX() + 30,
+                            enemy.getY() + 60,
+                            enemy.getSpriteHeight(),
+                            Color.BLACK
+                    );
+                }
+
+                burstLines(fx, cx, cy, 0, Color.BLACK);
+
+                fx.setColor(Color.WHITE);
+                fx.fillOval(cx - 9, cy - 9, 18, 18);
+                fx.setColor(new Color(115, 195, 255));
+                fx.setStroke(new java.awt.BasicStroke(3f));
+                fx.drawOval(cx - 17, cy - 17, 34, 34);
+                return;
+            }
+
+            // Frames 1-7: layered shockwaves expand and lose intensity.
+            int baseAlpha = Math.max(0, 225 - (t - 1) * 32);
+
+            for (int ring = 0; ring < 3; ring++) {
+                int radius = 24 + t * 39 + ring * 27;
+                int alpha = Math.max(0, baseAlpha - ring * 48);
+                if (alpha == 0) {
+                    continue;
+                }
+
+                fx.setComposite(AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        alpha / 255f
+                ));
+                fx.setStroke(new java.awt.BasicStroke(
+                        ring == 0 ? 5f : ring == 1 ? 3f : 1.5f
+                ));
+                fx.setColor(ring == 1
+                        ? new Color(110, 185, 255)
+                        : Color.WHITE);
+
+                fx.drawOval(
+                        cx - radius,
+                        cy - radius / 2,
+                        radius * 2,
+                        radius
+                );
+            }
+
+            // Radial streaks reinforce the force of the final hit.
+            for (int i = 0; i < 28; i++) {
+                double angle = i * Math.PI * 2 / 28.0;
+                int inner = 12 + t * 4;
+                int outer = 75 + t * (17 + i % 4 * 6);
+
+                int x1 = cx + (int) (Math.cos(angle) * inner);
+                int y1 = cy + (int) (Math.sin(angle) * inner);
+                int x2 = cx + (int) (Math.cos(angle) * outer);
+                int y2 = cy + (int) (Math.sin(angle) * outer * 0.72);
+
+                int alpha = Math.max(0, baseAlpha - (i % 3) * 28);
+                fx.setComposite(AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        alpha / 255f
+                ));
+                fx.setStroke(new java.awt.BasicStroke(
+                        i % 5 == 0 ? 3f : 1.5f
+                ));
+                fx.setColor(i % 3 == 0
+                        ? Color.WHITE
+                        : new Color(125, 195, 255));
+                fx.drawLine(x1, y1, x2, y2);
+            }
+
+            // Deterministic square fragments; positions are stable per frame.
+            for (int i = 0; i < 24; i++) {
+                double angle = i * 2.399963229728653 + t * 0.11;
+                int distance = 22 + t * (11 + i % 4 * 4);
+                int px = cx + (int) (Math.cos(angle) * distance);
+                int py = cy + (int) (Math.sin(angle) * distance * 0.72);
+                int size = Math.max(2, 8 - t / 2);
+
+                fx.setComposite(AlphaComposite.getInstance(
+                        AlphaComposite.SRC_OVER,
+                        Math.max(0.15f, baseAlpha / 255f)
+                ));
+                fx.setColor(i % 3 == 0
+                        ? Color.WHITE
+                        : i % 3 == 1
+                                ? new Color(125, 195, 255)
+                                : new Color(35, 75, 145));
+                fx.fillRect(px, py, size, size);
+            }
+        } finally {
+            fx.dispose();
         }
     }
 

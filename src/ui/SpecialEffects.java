@@ -18,7 +18,6 @@ public class SpecialEffects {
     public static final int TOTAL = 48; // whole effect, in ticks
     public static final int HIT = 32;   // when the damage lands
     private static final int LONG = 80; // Divine and Secret specials
-    private static final int YUJI_SCENE = 20; // length of Yuji's cutscene
     private static final int ANOS_HIT = 88;   // tick when reason breaks
 
     private static class Effect {
@@ -166,8 +165,14 @@ public class SpecialEffects {
         if (EFFECTS.containsKey("Anos")) EFFECTS.get("Anos").ticks = ANOS_HIT + 16;
 
         if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = JuliusEffect.TICKS;
-        for (String name : new String[]{"Jinwoo", "Orihime"}) {
-            if (EFFECTS.containsKey(name)) EFFECTS.get(name).ticks = LONG;
+        // Jinwoo has his own 104-tick special animation
+        if (EFFECTS.containsKey("Jinwoo")) {
+            EFFECTS.get("Jinwoo").ticks = JinwooEffect.TICKS;
+        }
+
+        // Orihime retains the existing 80-tick duration
+        if (EFFECTS.containsKey("Orihime")) {
+            EFFECTS.get("Orihime").ticks = LONG;
         }
     }
 
@@ -399,240 +404,10 @@ public class SpecialEffects {
         }
     }
 
-    private static Image shadow; // purple copy of the knight, made once
-
-    // Jinwoo: the knight rises, powers up, throws three sword waves, then the cleave (hit at 64)
-    private static void drawArise(Graphics g, Effect fx, int x, int y, Unit target, int age) {
-        if (shadow == null) shadow = toShadow(fx.sheet);
-        int tx = target.getX() + 30;
-        int ty = target.getY() + 60 - target.getSpriteHeight() / 2;
-        int homeX = x - 20, homeY = y + 85; // the knight never leaves this spot
-        Color purple = new Color(150, 60, 255);
-
-        if (age >= 16 && age < 34) {
-            drawAriseScene(g, fx, age - 16);
-            return;
-        }
-
-        if (age >= 8 && age < 64) {
-            g.setColor(new Color(0, 0, 0, age < 56 ? 140 : 190)); // darker before the cleave
-            g.fillRect(-10, 0, 720, 450);
-        }
-
-        drawPool(g, homeX, homeY, Math.min(170, age * 10));
-
-        if (age >= 34 && age < 64) { // a giant shadow of the knight looms behind
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
-            drawRising(g2, shadow, homeX + 20, homeY + 25, 4, age - 30);
-            g2.dispose();
-        }
-
-        if (age >= 34 && age < 40) { // power up: rings close in on the knight
-            g.setColor(new Color(190, 120, 255));
-            for (int ring = 0; ring < 3; ring++) {
-                int r = 110 - (age * 7 + ring * 35) % 100;
-                g.drawOval(homeX - r, homeY - 90 - r, r * 2, r * 2);
-            }
-            drawCharge(g, fx, homeX + 60, homeY - 50, age);
-        }
-
-        if (age < 18) {
-            drawRising(g, fx.sheet, homeX, homeY, 2.4, age - 8);
-        } else {
-            drawFeet(g, fx.sheet, homeX, homeY, 2.4);
-        }
-        drawEmbers(g, homeX, homeY, 70, age);
-
-        // the eye flares before the waves and before the cleave
-        if ((age >= 36 && age < 42) || (age >= 56 && age < 64)) {
-            int eyeX = homeX + 14, eyeY = homeY - 168;
-            drawCut(g, eyeX, eyeY, 30, 0, 4, purple);
-            drawCut(g, eyeX, eyeY, 14, Math.PI / 2, 3, purple);
-        }
-
-        // three sword waves, one every 5 ticks, each takes 6 ticks to arrive
-        for (int i = 0; i < 3; i++) {
-            int t = age - 40 - i * 5;
-            int startX = homeX + 70, startY = homeY - 70;
-            if (t >= 0 && t < 6) {
-                drawWave(g, startX + (tx - startX) * t / 6, startY + (ty - startY) * t / 6,
-                        Math.atan2(ty - startY, tx - startX), 34 + i * 8);
-            } else if (t >= 6 && t < 11) {
-                drawCut(g, tx, ty, 90, i == 0 ? -0.7 : i == 1 ? 0.7 : 0, 24 - t * 2, purple);
-                drawSparks(g, tx, ty, t * 14 - 70, purple);
-            }
-        }
-
-        if (age >= 60 && age < 64) { // warning line before the cleave
-            g.setColor(Color.WHITE);
-            g.fillRect(tx - 1, 0, 3, ty + 60);
-        }
-        if (age < 64) return;
-
-        int t = age - 64;
-        // draw the blast on a tiny picture, then stretch it so it turns into pixels
-        BufferedImage small = new BufferedImage(140, 90, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D p = small.createGraphics();
-        p.scale(0.2, 0.2); // 1 pixel here = 5 pixels on screen
-        if (t < 7) drawCut(p, tx, ty - 30, 260, Math.PI / 2, 34 - t * 3, purple);
-        drawExplosion(p, tx, ty + 60, t);
-        p.dispose();
-        g.drawImage(small, 0, 0, 700, 450, null);
-
-        drawImpact(g, fx, Collections.singletonList(target), t);
-    }
-
-    // pixel blast where the cleave lands, t goes 0 to 15
-    private static void drawExplosion(Graphics g, int x, int y, int t) {
-        Color dark = new Color(60, 10, 130), mid = new Color(150, 60, 255);
-        Color light = new Color(215, 170, 255);
-        int r = 65 + Math.min(t, 8) * 18;
-
-        if (t < 9) { // jagged fireball, biggest color first
-            drawBurst(g, x, y, r + 35, dark, t);
-            drawBurst(g, x, y, r, mid, t + 1);
-            drawBurst(g, x, y, r * 2 / 3, light, t);
-            drawBurst(g, x, y, r / 3, Color.WHITE, t + 1);
-        }
-
-        for (int i = 0; i < 28; i++) { // chunks flying out, falling and shrinking
-            double a = i * Math.PI * 2 / 28;
-            int far = 40 + t * (12 + i % 4 * 5);
-            int size = 30 - t - i % 3 * 5;
-            if (size <= 0) continue;
-            g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? mid : dark);
-            g.fillRect(x + (int) (Math.cos(a) * far) - size / 2,
-                    y + (int) (Math.sin(a) * far * 0.8) + t * t / 2 - size / 2, size, size);
-        }
-
-        g.setColor(t < 6 ? light : mid); // flat shockwave of blocks on the floor
-        for (int i = 0; i < 40; i++) {
-            double a = i * Math.PI / 20;
-            int wide = 40 + t * 23;
-            if (t < 12) {
-                g.fillRect(x + (int) (Math.cos(a) * wide) - 5,
-                        y + (int) (Math.sin(a) * wide / 4) - 5, 10, 10);
-            }
-        }
-    }
-
-    // a spiky star shape, turn changes where the spikes point
-    private static void drawBurst(Graphics g, int x, int y, int r, Color color, int turn) {
-        int[] px = new int[24], py = new int[24];
-        for (int i = 0; i < 24; i++) {
-            double a = i * Math.PI / 12 + turn * 0.13;
-            int far = i % 2 == 0 ? r : r * 3 / 5;
-            px[i] = x + (int) (Math.cos(a) * far);
-            py[i] = y + (int) (Math.sin(a) * far * 0.8);
-        }
-        g.setColor(color);
-        g.fillPolygon(px, py, 24);
-    }
-
-    // close-up of the knight with black bars, t goes 0 to 17
-    private static void drawAriseScene(Graphics g, Effect fx, int t) {
-        g.setColor(new Color(8, 0, 18));
-        g.fillRect(-10, 0, 720, 450);
-
-        for (int i = 0; i < 28; i++) { // speed lines
-            int ly = 60 + (i * 47) % 330;
-            int lx = 700 - (t * 60 + i * 131) % 900;
-            g.setColor(new Color(150, 60, 255, 60 + i % 4 * 40));
-            g.fillRect(lx, ly, 90 + i % 5 * 30, 2 + i % 3);
-        }
-
-        int push = t * 2; // the camera slowly moves closer
-        int left = 20 - push, top = 70 - push;
-        int w = 62 * 7 + push * 2, h = 44 * 7 + push * 2;
-        g.drawImage(fx.sheet, left, top, left + w, top + h, 0, 0, 62, 44, null);
-
-        if (t >= 4) { // the eye lights up
-            int eyeX = left + 47 * w / 62, eyeY = top + 15 * h / 44;
-            int glow = Math.min(120, (t - 4) * 30);
-            drawCut(g, eyeX, eyeY, glow, 0, 8, new Color(150, 60, 255));
-            drawCut(g, eyeX, eyeY, glow / 3, Math.PI / 2, 6, new Color(150, 60, 255));
-        }
-
-        if (t >= 7) { // the word slams in, then shakes
-            int size = Math.max(88, 190 - (t - 7) * 34);
-            int shake = t >= 10 && t < 14 ? (t % 2 == 0 ? 6 : -6) : 0;
-            g.setFont(util.GameFont.of( Font.BOLD, size));
-            int tx = 525 - g.getFontMetrics().stringWidth("ARISE") / 2 + shake;
-            g.setColor(new Color(150, 60, 255));
-            g.drawString("ARISE", tx + 6, 336);
-            g.setColor(Color.WHITE);
-            g.drawString("ARISE", tx, 330);
-        }
-
-        int bar = Math.min(60, (t + 1) * 20); // black bars slide in
-        g.setColor(Color.BLACK);
-        g.fillRect(-10, 0, 720, bar);
-        g.fillRect(-10, 450 - bar, 720, bar);
-
-        if (t == 10 || t >= 16) { // flash on the slam and on the way out
-            g.setColor(new Color(220, 190, 255, 150));
-            g.fillRect(-10, 0, 720, 450);
-        }
-    }
-
-    // a crescent of sword energy flying toward the enemy
-    private static void drawWave(Graphics g, int x, int y, double angle, int size) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.translate(x, y);
-        g2.rotate(angle);
-        for (int back = 2; back >= 0; back--) { // back > 0 is the faded trail
-            g2.setStroke(new java.awt.BasicStroke(14 - back * 4));
-            g2.setColor(new Color(150, 60, 255, 255 - back * 90));
-            g2.drawArc(-size - back * 18, -size, size * 2, size * 2, -70, 140);
-        }
-        g2.setStroke(new java.awt.BasicStroke(4));
-        g2.setColor(Color.WHITE);
-        g2.drawArc(-size + 3, -size, size * 2, size * 2, -60, 120);
-        g2.dispose();
-    }
-
-    // purple particles floating up from the ground
-    private static void drawEmbers(Graphics g, int x, int y, int spread, int age) {
-        for (int i = 0; i < 24; i++) {
-            int rise = (age * 5 + i * 37) % 130;
-            int px = x - spread + (i * 29) % (spread * 2);
-            int size = Math.max(2, 7 - rise / 22);
-            g.setColor(i % 4 == 0 ? new Color(230, 200, 255) : new Color(150, 60, 255));
-            g.fillRect(px, y - rise, size, size);
-        }
-    }
-
-    // particles bursting out of a slash
-    private static void drawSparks(Graphics g, int x, int y, int far, Color color) {
-        for (int i = 0; i < 10; i++) {
-            double a = i * Math.PI / 5 + 0.3;
-            g.setColor(i % 2 == 0 ? Color.WHITE : color);
-            g.fillRect(x + (int) (Math.cos(a) * far), y + (int) (Math.sin(a) * far), 5, 5);
-        }
-    }
-
-    private static void drawPool(Graphics g, int x, int y, int width) {
-        g.setColor(new Color(130, 40, 230, 180));
-        g.fillOval(x - width / 2 - 4, y - width / 8 - 3, width + 8, width / 4 + 6);
-        g.setColor(new Color(10, 0, 25));
-        g.fillOval(x - width / 2, y - width / 8, width, width / 4);
-    }
-
     // draws a picture standing on (x, y)
     private static void drawFeet(Graphics g, Image img, int x, int y, double scale) {
         int w = (int) (img.getWidth(null) * scale), h = (int) (img.getHeight(null) * scale);
         g.drawImage(img, x - w / 2, y - h, w, h, null);
-    }
-
-    // comes up out of the ground over 10 ticks
-    private static void drawRising(Graphics g, Image img, int x, int y, double scale, int t) {
-        if (t <= 0) return;
-        int hidden = (int) (img.getHeight(null) * scale) * Math.max(0, 10 - t) / 10;
-        Graphics clip = g.create();
-        clip.clipRect(-10, 0, 720, y);
-        drawFeet(clip, img, x, y + hidden, scale);
-        clip.dispose();
     }
 
     // turns the red knight into a dark purple shadow
@@ -1139,62 +914,6 @@ public class SpecialEffects {
         int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
     }
-
-    // Julius: a giant clock ticks, time freezes, then shatters
-    private static void drawTimeStop(Graphics g, List<? extends Unit> enemies, int age) {
-        if (age < 16) return;
-
-        int cx = 0, cy = 0;
-        for (Unit e : enemies) {
-            cx += e.getX() + 30;
-            cy += e.getY() + 60 - e.getSpriteHeight() / 2;
-        }
-        cx /= enemies.size();
-        cy /= enemies.size();
-
-        Color gold = new Color(255, 215, 90);
-        Color cyan = new Color(150, 240, 255);
-
-        if (age < 40) {
-            int r = Math.min(100, (age - 16) * 9); // the clock grows
-            for (int i = 0; i < 60; i++) {         // blocky rim
-                double a = i * Math.PI / 30;
-                g.setColor(i % 5 == 0 ? Color.WHITE : gold);
-                int size = i % 5 == 0 ? 8 : 4;
-                g.fillRect(cx + (int) (Math.cos(a) * r) - size / 2,
-                        cy + (int) (Math.sin(a) * r) - size / 2, size, size);
-            }
-            int tick = Math.min(age, 28);          // hands stop at 28
-            drawHand(g, cx, cy, r * 3 / 4, tick * 0.9, cyan);
-            drawHand(g, cx, cy, r / 2, tick * 0.25, Color.WHITE);
-
-            for (int i = 0; i < 24; i++) {         // sparks hang still when frozen
-                int px = cx - 130 + (i * 67) % 260;
-                int py = cy + 90 - (i * 41 + tick * 6) % 180;
-                g.setColor(i % 2 == 0 ? gold : cyan);
-                g.fillRect(px, py, 4 + i % 3, 4 + i % 3);
-            }
-            return;
-        }
-
-        // time resumes: the clock breaks into falling shards
-        int t = age - 40;
-        int alpha = Math.max(0, 255 - t * 30);
-        for (int i = 0; i < 20; i++) {
-            double a = i * Math.PI / 10;
-            int far = 100 + t * (8 + i % 3 * 4);
-            int px = cx + (int) (Math.cos(a) * far);
-            int py = cy + (int) (Math.sin(a) * far) + t * t; // gravity
-            g.setColor(i % 2 == 0 ? new Color(255, 215, 90, alpha)
-                                  : new Color(150, 240, 255, alpha));
-            g.fillPolygon(new int[]{px, px + 14, px + 4}, new int[]{py - 10, py, py + 12}, 3);
-        }
-        int r = 40 + t * 22; // shockwave ring
-        g.setColor(new Color(255, 255, 255, alpha));
-        g.drawOval(cx - r, cy - r, r * 2, r * 2);
-        g.drawOval(cx - r + 3, cy - r + 3, r * 2 - 6, r * 2 - 6);
-    }
-
     // one clock hand made of square pixels
     private static void drawHand(Graphics g, int x, int y, int length, double angle, Color color) {
         g.setColor(color);
@@ -1287,139 +1006,6 @@ public class SpecialEffects {
         int[] f = fx.frames[frame];
         int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
         g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[0], f[1], f[2], f[3], null);
-    }
-
-    // Saitama: silent pause, close-up, one punch that splits the sky
-    private static void drawSeriousPunch(Graphics g, Effect fx, int x, int y,
-                                         List<? extends Unit> enemies, int age) {
-        int endX = 0, endY = 0;
-        for (Unit e : enemies) {
-            endX += e.getX() + 30;
-            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
-        }
-        endX /= enemies.size();
-        endY /= enemies.size();
-
-        if (age >= 8 && age < 22) {
-            drawSeriousScene(g, age - 8);
-            return;
-        }
-
-        if (age < HIT) {
-            g.setColor(new Color(0, 0, 0, Math.min(160, age * 20)));
-            g.fillRect(-20, -20, 740, 490);
-            if (age < 8) return; // silent pause
-            if (age < 27) {      // power gathers in the fist
-                drawCharge(g, fx, x, y, age);
-                for (int i = 0; i < 20; i++) { // gold embers rising around him
-                    int rise = (age * 6 + i * 23) % 110;
-                    g.setColor(i % 4 == 0 ? Color.WHITE : new Color(255, 190, 30));
-                    g.fillRect(x - 60 + (i * 31) % 90, y + 45 - rise, 5, 12 - rise / 14);
-                }
-                drawScaled(g, fx, 0, x, y, age % 4 < 2 ? 2 : 1.6);
-                drawScaled(g, fx, 1, x, y, 1.6);
-            } else {             // the punch, with speed lines
-                for (int i = 0; i < 24; i++) {
-                    g.setColor(new Color(255, 255, 255, 80 + i % 4 * 40));
-                    g.fillRect((i * 131 + age * 90) % 700, 40 + (i * 47) % 370, 80 + i % 3 * 40, 3);
-                }
-                drawScaled(g, fx, 2, x + (age - 27) * 12, y, 2.5);
-            }
-            return;
-        }
-
-        int t = age - HIT;
-        if (t < 2) { // white flash with black shapes
-            g.setColor(Color.WHITE);
-            g.fillRect(-20, -20, 740, 490);
-            drawSilhouette(g, SAITAMA, x - 40, y + 45, 90);
-            for (Unit e : enemies) {
-                drawSilhouette(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e);
-            }
-            return;
-        }
-
-        // the screen splits, like the other strong specials
-        drawCut(g, endX, endY, 800, 0, Math.max(2, 30 - (t - 2) * 3), new Color(255, 190, 30));
-
-        Graphics2D g2 = (Graphics2D) g.create();
-        if (t < 7) {          // huge cone bursting past the enemies
-            double scale = 4 + Math.min(t - 2, 3);
-            drawScaled(g2, fx, 3, endX - 70 + (int) (45 * scale / 2), endY, scale);
-        } else if (t < 11) {  // impact rings
-            drawScaled(g2, fx, 4, endX + 20, endY, 4 + (t - 7) * 0.5);
-        } else {              // dust drifts away and fades
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
-                    Math.max(0f, 1f - (t - 11) / 5f)));
-            drawScaled(g2, fx, 5, endX + 40 + (t - 11) * 10, endY + 10, 4);
-        }
-        g2.dispose();
-
-        for (int i = 0; i < 30; i++) { // debris flies up, then falls
-            int u = t - 2;
-            int px = endX + ((i * 47) % 40 - 20) * u;
-            int py = endY + 45 - u * (10 + i % 5 * 4) + u * u;
-            int size = 4 + i % 3 * 4;
-            g.setColor(i % 3 == 0 ? Color.WHITE : i % 3 == 1 ? new Color(255, 190, 30)
-                    : new Color(120, 110, 115));
-            g.fillRect(px, py, size, size);
-        }
-        for (int i = 0; i < 32; i++) { // ring of square sparks blasting outward
-            double a = i * Math.PI / 16;
-            int far = 30 + t * 26;
-            int size = Math.max(3, 12 - t / 2);
-            g.setColor(i % 2 == 0 ? Color.WHITE : new Color(255, 205, 40));
-            g.fillRect(endX + (int) (Math.cos(a) * far), endY + (int) (Math.sin(a) * far * 0.7),
-                    size, size);
-        }
-        drawImpact(g, fx, enemies, t);
-    }
-
-    // close-up: Saitama gets serious, t goes 0 to 13
-    private static void drawSeriousScene(Graphics g, int t) {
-        g.setColor(new Color(25, 8, 0));
-        g.fillRect(-20, -20, 740, 490);
-        for (int i = 0; i < 30; i++) { // gold speed lines
-            int lx = 700 - (t * 70 + i * 131) % 900;
-            g.setColor(new Color(255, 190, 30, 70 + i % 4 * 45));
-            g.fillRect(lx, 50 + (i * 47) % 350, 90 + i % 5 * 30, 2 + i % 3);
-        }
-        if (SAITAMA != null) { // the camera moves closer
-            int h = 300 + t * 6;
-            int w = SAITAMA.getWidth(null) * h / SAITAMA.getHeight(null);
-            g.drawImage(SAITAMA, 190 - w / 2, 390 - h + t * 3, w, h, null);
-        }
-        if (t >= 4) { // the words slam in, then shake
-            int size = Math.max(60, 100 - (t - 4) * 16);
-            int shake = t < 10 ? (t % 2 == 0 ? 6 : -6) : 0;
-            g.setFont(util.GameFont.of(Font.BOLD, size));
-            String[] words = {"SERIOUS", "PUNCH"};
-            for (int i = 0; i < 2; i++) {
-                int tx = 515 - g.getFontMetrics().stringWidth(words[i]) / 2 + shake;
-                int ty = 205 + i * 75;
-                g.setColor(new Color(220, 40, 20));
-                g.drawString(words[i], tx + 5, ty + 5);
-                g.setColor(new Color(255, 220, 60));
-                g.drawString(words[i], tx, ty);
-            }
-        }
-        int bar = Math.min(55, (t + 1) * 18);
-        g.setColor(Color.BLACK);
-        g.fillRect(-20, -20, 740, bar + 20);
-        g.fillRect(-20, 450 - bar, 740, bar + 20);
-        if (t == 4 || t >= 12) {
-            g.setColor(new Color(255, 230, 170, 150));
-            g.fillRect(-20, -20, 740, 490);
-        }
-    }
-
-    private static final Image SAITAMA = SpriteLoader.load("assets/heroes/Saitama.png");
-
-    // a black shape of a picture standing on (x, floor)
-    private static void drawSilhouette(Graphics g, Image img, int x, int floor, int h) {
-        if (img == null) return;
-        int w = img.getWidth(null) * h / img.getHeight(null);
-        g.drawImage(tint(img, Color.BLACK), x - w / 2, floor - h, w, h, null);
     }
 
     // Ichigo: charge the blade, then a huge crescent that grows as it flies
@@ -1547,143 +1133,6 @@ public class SpecialEffects {
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
             drawScaled(g2, fx, 5, endX, endY, 1.8 + (t - 10) * 0.1);
             g2.dispose();
-        }
-    }
-
-    // Yuji: gathers energy, marks the enemies, throws a giant crescent, then Black Flash
-    private static void drawMegaCleave(Graphics g, Effect fx, Unit yuji, int x, int y,
-                                       List<? extends Unit> enemies, int age) {
-        int endX = 0, endY = 0;
-        for (Unit e : enemies) {
-            endX += e.getX() + 30;
-            endY += e.getY() + 60 - e.getSpriteHeight() / 2;
-        }
-        endX /= enemies.size();
-        endY /= enemies.size();
-        int t = age - HIT; // below 0 = before the hit
-        Color red = new Color(220, 10, 30);
-
-        // darker and darker until the hit
-        if (t < 0) {
-            g.setColor(new Color(0, 0, 0, Math.min(160, age * 10)));
-            g.fillRect(-20, -20, 740, 490);
-        }
-
-        if (age < 20) { // red sparks pull into him
-            drawCharge(g, fx, x - 45, y, age);
-            drawScaled(g, fx, 0, x - 15, y, 1 + age * 0.08 + (age % 4 < 2 ? 0.3 : 0));
-            if (age >= 12) drawLightning(g, x - 45, y, 55, age);
-            return;
-        }
-
-        if (age < 26) { // warning slashes appear on the enemies
-            drawScaled(g, fx, age < 23 ? 1 : 2, endX, endY, 4);
-            return;
-        }
-
-        if (t < 0) { // the giant crescent flies, with two faded copies
-            double done = (age - 25) / 7.0;
-            for (int back = 2; back >= 0; back--) {
-                double at = Math.max(0, done - back * 0.18);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f - back * 0.35f));
-                drawFlipped(g2, fx, 3, x + (int) ((endX - x) * at), y + (int) ((endY - y) * at),
-                        3 + at * 3);
-                g2.dispose();
-            }
-            return;
-        }
-
-        // signature hit: white flash, then red screen with black shapes
-        if (t < 4) {
-            g.setColor(t < 1 ? Color.WHITE : red);
-            g.fillRect(-20, -20, 740, 490);
-            drawSilhouette(g, SpriteLoader.load(yuji.getSpriteFolder() + yuji.getName() + ".png"), yuji);
-            for (Unit e : enemies) {
-                drawSilhouette(g, SpriteLoader.load(e.getSpriteFolder() + e.getName() + ".png"), e);
-            }
-            if (t >= 1) drawCut(g, endX, endY, 700, -0.5, 30, Color.BLACK);
-            return;
-        }
-
-        // the screen is split in two directions
-        int width = Math.max(2, 30 - (t - 4) * 3);
-        drawCut(g, endX, endY, 800, -0.5, width, red);
-        if (t >= 6) drawCut(g, endX, endY, 800, 0.5, width, red);
-
-        if (t < 11) {
-            drawScaled(g, fx, 4, endX, endY, 5 + Math.min(t - 4, 3) * 0.4);
-        } else {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
-                    Math.max(0f, 1f - (t - 11) / 6f)));
-            drawScaled(g2, fx, 5, endX, endY, 4 + (t - 11) * 0.4);
-            g2.dispose();
-        }
-
-        for (Unit e : enemies) { // Black Flash on every enemy
-            if (t < 12) {
-                drawLightning(g, e.getX() + 30, e.getY() + 60 - e.getSpriteHeight() / 2,
-                        95 - t * 3, age + e.getX());
-            }
-        }
-
-        for (int i = 0; i < 30; i++) { // debris flies up, then falls
-            int u = t - 4;
-            int px = endX + ((i * 47) % 40 - 20) * u;
-            int py = endY + 45 - u * (10 + i % 5 * 4) + u * u;
-            int size = 4 + i % 3 * 4;
-            g.setColor(i % 3 == 0 ? Color.BLACK : i % 3 == 1 ? red : new Color(120, 110, 115));
-            g.fillRect(px, py, size, size);
-        }
-
-        drawImpact(g, fx, enemies, t);
-    }
-
-    // close-up of Yuji: Black Flash, then the name slams in, t goes 0 to 19
-    private static void drawCleaveScene(Graphics g, Unit yuji, int t) {
-        g.setColor(new Color(18, 0, 4));
-        g.fillRect(-20, -20, 740, 490);
-
-        for (int i = 0; i < 30; i++) { // red speed lines
-            int ly = 50 + (i * 47) % 350;
-            int lx = 700 - (t * 70 + i * 131) % 900;
-            g.setColor(new Color(230, 20, 40, 70 + i % 4 * 45));
-            g.fillRect(lx, ly, 90 + i % 5 * 30, 2 + i % 3);
-        }
-
-        Image img = SpriteLoader.load(yuji.getSpriteFolder() + yuji.getName() + ".png");
-        if (img != null) { // the camera slowly moves closer
-            int h = 300 + t * 4;
-            int w = img.getWidth(null) * h / img.getHeight(null);
-            g.drawImage(img, 190 - w / 2, 390 - h + t * 2, w, h, null);
-        }
-
-        if (t >= 4) drawLightning(g, 265, 225, Math.min(130, (t - 3) * 30), t);
-
-        if (t >= 8) { // the words slam in, then shake
-            int size = Math.max(64, 100 - (t - 8) * 18);
-            int shake = t < 15 ? (t % 2 == 0 ? 6 : -6) : 0;
-            g.setFont(util.GameFont.of(Font.BOLD, size));
-            String[] words = {"MEGA", "CLEAVE"};
-            for (int i = 0; i < 2; i++) {
-                int tx = 510 - g.getFontMetrics().stringWidth(words[i]) / 2 + shake;
-                int ty = 205 + i * 80;
-                g.setColor(new Color(230, 20, 40));
-                g.drawString(words[i], tx + 5, ty + 5);
-                g.setColor(Color.WHITE);
-                g.drawString(words[i], tx, ty);
-            }
-        }
-
-        int bar = Math.min(55, (t + 1) * 18); // black bars slide in
-        g.setColor(Color.BLACK);
-        g.fillRect(-20, -20, 740, bar + 20);
-        g.fillRect(-20, 450 - bar, 740, bar + 20);
-
-        if (t == 8 || t >= 18) { // flash on the slam and on the way out
-            g.setColor(new Color(255, 200, 200, 150));
-            g.fillRect(-20, -20, 740, 490);
         }
     }
 
@@ -2066,34 +1515,6 @@ public class SpecialEffects {
             g.setColor(new Color(220, 190, 255, 150));
             g.fillRect(-20, -20, 740, 490);
         }
-    }
-
-    // jagged black bolts with a red edge
-    private static void drawLightning(Graphics g, int x, int y, int reach, int seed) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3 + seed * 0.7;
-            int[] px = new int[4], py = new int[4];
-            for (int k = 0; k < 4; k++) {
-                double bend = k == 0 ? 0 : ((seed + i * 3 + k) % 2 == 0 ? 0.35 : -0.35);
-                px[k] = x + (int) (Math.cos(a + bend) * reach * k / 3);
-                py[k] = y + (int) (Math.sin(a + bend) * reach * k / 3);
-            }
-            g2.setStroke(new java.awt.BasicStroke(7));
-            g2.setColor(new Color(230, 20, 40));
-            g2.drawPolyline(px, py, 4);
-            g2.setStroke(new java.awt.BasicStroke(3));
-            g2.setColor(Color.BLACK);
-            g2.drawPolyline(px, py, 4);
-        }
-        g2.dispose();
-    }
-
-    // like drawScaled, but mirrored so the crescent bulges forward
-    private static void drawFlipped(Graphics g, Effect fx, int frame, int cx, int cy, double scale) {
-        int[] f = fx.frames[frame];
-        int w = (int) ((f[2] - f[0]) * scale / 2), h = (int) ((f[3] - f[1]) * scale / 2);
-        g.drawImage(fx.sheet, cx - w, cy - h, cx + w, cy + h, f[2], f[1], f[0], f[3], null);
     }
 
     // Queen: armor plates fly in, lock into a hex shield, flare, then break
@@ -2701,4 +2122,5 @@ public class SpecialEffects {
             g.fillRect(-10, 0, 720, 450);
         }
     }
+
 }
