@@ -56,7 +56,6 @@ public class SpecialEffects {
                 {1, 63, 42, 82},                                      // beam starting
                 {1, 83, 99, 103}, {1, 104, 65, 123}                   // full beam, fade
         });
-        if (EFFECTS.containsKey("Goku")) EFFECTS.get("Goku").beam = true;
 
             add("Julius", "julius.png", Color.WHITE,
                 new Color(80, 230, 255), new Color(255, 200, 60), new int[][] {
@@ -165,6 +164,8 @@ public class SpecialEffects {
         if (EFFECTS.containsKey("Anos")) EFFECTS.get("Anos").ticks = ANOS_HIT + 16;
 
         if (EFFECTS.containsKey("Julius")) EFFECTS.get("Julius").ticks = JuliusEffect.TICKS;
+        if (EFFECTS.containsKey("Goku")) EFFECTS.get("Goku").ticks = GokuEffect.TICKS;
+        if (EFFECTS.containsKey("Gojo")) EFFECTS.get("Gojo").ticks = GojoEffect.TICKS;
         // Jinwoo has his own 104-tick special animation
         if (EFFECTS.containsKey("Jinwoo")) {
             EFFECTS.get("Jinwoo").ticks = JinwooEffect.TICKS;
@@ -350,6 +351,16 @@ public class SpecialEffects {
             return;
         }
 
+        if (caster.getName().equals("Goku")) {
+            GokuEffect.draw(g, caster, enemies, age);
+            return;
+        }
+
+        if (caster.getName().equals("Gojo")) {
+            GojoEffect.draw(g, caster, enemies, age);
+            return;
+        }
+
         if (caster.getName().equals("Julius")) {
             JuliusEffect.draw(g, caster, enemies, age);
             return;
@@ -362,7 +373,6 @@ public class SpecialEffects {
             switch (caster.getName()) {
                 case "Sukuna": drawWorldCut(g, enemies.get(0), age); break;
                 case "Naruto": drawWindBlades(g, x, y, enemies.get(0), age); break;
-                case "Goku":   drawKi(g, x, y, enemies, age, new Color(180, 240, 255), fx.release); break;
                 case "Vegeta": drawKi(g, x, y, enemies, age, new Color(255, 240, 120), fx.release); break;
             }
             return;
@@ -1205,7 +1215,7 @@ public class SpecialEffects {
         }
 
         // the giant sword drops and splits the circles
-        int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
+        int h = 520; //w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
         if (age >= 66 && t < 0) {
             double done = Math.min(1, (age - 65) / 9.0);
             int tip = (int) ((floor + h / 2) * done * done); // ends half underground
@@ -1326,7 +1336,7 @@ public class SpecialEffects {
                               floor + (int) (Math.sin(a + thin) * 900)}, 3);
         }
 
-        int h = 520, w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
+        int h = 520; //w = fx.sheet.getWidth(null) * h / fx.sheet.getHeight(null);
         drawPlanted(g, LIT.computeIfAbsent("hit" + frame, n -> tint(fx.sheet, fore)),
                 x, floor, floor + h / 2);
 
@@ -2049,6 +2059,8 @@ public class SpecialEffects {
     public static int shake(Unit caster, int age) {
         if (caster == null) return 0;
         if (caster.getName().equals("Frieren")) return FrierenEffect.shake(age);
+        if (caster.getName().equals("Goku")) return GokuEffect.shake(age);
+        if (caster.getName().equals("Gojo")) return GojoEffect.shake(age);
         if (caster.getName().equals("Escanor")) return EscanorEffect.shake(age);
         if (caster.getName().equals("Rimuru")) return RimuruEffect.shake(age);
         if (caster.getName().equals("Jinwoo")) return JinwooEffect.shake(age);

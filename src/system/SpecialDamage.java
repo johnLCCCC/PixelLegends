@@ -25,14 +25,17 @@ public class SpecialDamage {
 
     // damage numbers drawn on top of the special
     private static final int POP_LIFE = ui.DamageText.LIFE;
+
     private static class Popup {
         Unit unit;
-        int amount, age, shift; // shift = pixels left or right
+        int amount, age, shift, dy; // shift/dy = pixels moved from the unit
     }
     private final List<Popup> popups = new ArrayList<>();
     private static final int[] SPREAD = {0, 30, -30};
     private boolean spread = false; // quick hits: don't stack the numbers
     private int popCount = 0;
+    private boolean dragged = false; // Jinwoo pulls enemies together
+    private int centerX, centerY;    // where he pulls them to
     private final List<Unit> watched = new ArrayList<>();
     private final List<Integer> watchedHp = new ArrayList<>();
 
@@ -48,6 +51,19 @@ public class SpecialDamage {
             case "Rimuru":  return new int[][] {{53, 10},                    // jaws arrive
                                                 {60, 26},                    // bite
                                                 {64, 8}, {67, 8}, {70, 8}};  // vortex
+            case "Jinwoo":  return new int[][] {{51, 5}, {53, 5}, {55, 5}, {57, 5}, // shadow soldiers
+                                                {60, 10}, {66, 10}, {72, 10},       // dash slashes
+                                                {88, 10}};                          // finisher       
+            case "Anos":    return new int[][] {{29, 3}, {35, 3}, {41, 3}, {47, 3},
+                                                {53, 3}, {59, 3}, {65, 3},   // 7 steps
+                                                {74, 19},                    // sword lands
+                                                {88, 20}};                   // reason breaks
+            case "Julius":  return new int[][] {{30, 5}, {33, 5}, {36, 5}, {41, 5},
+                                                {46, 5},    // clock hand jumps
+                                                {53, 20}};  // time resumes  
+            case "Escanor": return new int[][] {{54, 10},          // High Noon
+                                                {73, 25},          // pillar of fire
+                                                {76, 5}, {79, 5}}; // burning                                                                                              
             default:        return null;
         }
     }
@@ -59,7 +75,22 @@ public class SpecialDamage {
         int[][] beats = timed(hero.getName());
         if (beats == null) return;
         if (flash >= 0 && ++flash >= LIFE) clearFlash();
-        spread = hero.getName().equals("Frieren") || hero.getName().equals("Rimuru");
+        boolean aimed = hero.getName().equals("Frieren") || hero.getName().equals("Rimuru");
+        dragged = hero.getName().equals("Jinwoo") && !shown.isEmpty();
+        spread = aimed || dragged;
+        if (dragged) {
+            centerX = 0;
+            centerY = 0;
+            for (Unit e : shown) {
+                centerX += e.getX() + 30;
+                centerY += e.getY() + 60;
+            }
+            centerX /= shown.size();
+            centerY /= shown.size();
+        }
+
+        if (hero.getName().equals("Julius") || hero.getName().equals("Escanor")) spread = true; // quick hits
+
         for (int n = 0; n < beats.length; n++) {
             if (beats[n][0] != tick) continue;
             int damage = hero.getAttack() * beats[n][1] / 100;
@@ -67,8 +98,9 @@ public class SpecialDamage {
                 if (!shown.isEmpty()) strike(hero, shown.get(n % shown.size()), damage);
                 continue;
             }
+        
             // Frieren and Rimuru hit only what their animation aims at
-            List<? extends Unit> hitList = spread ? shown : enemies;
+            List<? extends Unit> hitList = aimed ? shown : enemies;
             for (Unit e : hitList) strike(hero, e, damage);
             if (hero.getName().equals("Saitama")) { // gold shockwave
                 targets.clear();
@@ -99,6 +131,11 @@ public class SpecialDamage {
         p.unit = unit;
         p.amount = amount;
         if (spread) p.shift = SPREAD[popCount++ % SPREAD.length];
+        
+        if (dragged) { // 0.55 = same pull strength as JinwooEffect
+            p.shift += (int) ((centerX - (unit.getX() + 30)) * 0.55);
+            p.dy = (int) ((centerY - (unit.getY() + 60)) * 0.55);
+        }
         popups.add(p);
     }
 
@@ -141,7 +178,7 @@ public class SpecialDamage {
     private void drawPopups(Graphics g) {
         for (Popup p : popups) {
             boolean big = p.amount >= p.unit.getMaxHp() / 5; // 20% of max HP or more
-            ui.DamageText.draw(g, p.amount, p.unit.getX() + 65 + p.shift, p.unit.getY(), p.age, big);
+            ui.DamageText.draw(g, p.amount, p.unit.getX() + 65 + p.shift, p.unit.getY() + p.dy, p.age, big);
         }
     }
 
@@ -157,16 +194,11 @@ public class SpecialDamage {
     private static int[] setup(String hero) {
         switch (hero) {
             // Saitama, Yuji, Frieren and Rimuru are in timed() above
-            // Secret: 60% total
-            case "Jinwoo":  return new int[] {4, 15};
-            case "Anos":    return new int[] {3, 20};
             // Mythic: 45% total
-            case "Julius":  return new int[] {3, 15};
             case "Goku":    return new int[] {3, 15};
             case "Gojo":    return new int[] {1, 45};
             case "Sukuna":  return new int[] {5, 9};
             case "Naruto":  return new int[] {5, 9};
-            case "Escanor": return new int[] {3, 15};
             case "Broly":   return new int[] {3, 15};
             // Legendary: 30% total
             case "Orihime": return new int[] {2, 15};
@@ -178,6 +210,7 @@ public class SpecialDamage {
             case "Queen":   return new int[] {2, 15};
             case "Makima":  return new int[] {1, 30};
             case "Jotaro":  return new int[] {5, 6};
+
             default:        return null;
         }
     }
@@ -255,15 +288,6 @@ public class SpecialDamage {
                 ring(g, x, y, 10 + t * 14, 4, c(255, 255, 255, a));
                 spikes(g, x, y, 80 - t * 6, 12, t, c(255, 240, 150, a));
                 break;
-            case "Jinwoo": // shadow claws
-                for (int k = -1; k <= 1; k++) {
-                    slash(g, x + k * 18, y, 45, side * 1.1, 8 - t / 2, c(150, 60, 255, a));
-                }
-                break;
-            case "Anos": // ruin circle
-                ring(g, x, y, 60 - t * 4, 4, c(170, 60, 255, a));
-                star(g, x, y, 60 - t * 4, t * 0.2 + i, c(225, 180, 255, a));
-                break;
             case "Yuji": // black flash
                 bolts(g, x, y, 70 + t * 4, t + i * 3, c(230, 20, 40, a), 7);
                 bolts(g, x, y, 70 + t * 4, t + i * 3, c(0, 0, 0, a), 3);
@@ -278,12 +302,6 @@ public class SpecialDamage {
             case "Rimuru": // devour: a bubble closes in
                 orb(g, x, y, 55 - t * 5, c(150, 60, 230, 130));
                 ring(g, x, y, 60 - t * 5, 3, c(120, 220, 255, a));
-                break;
-            case "Julius": // clock strike
-                ring(g, x, y, 40, 4, c(255, 215, 90, a));
-                line(g, x, y, x + (int) (Math.cos(i * 2.1 + t * 0.3) * 34),
-                        y + (int) (Math.sin(i * 2.1 + t * 0.3) * 34), 4, c(150, 240, 255, a));
-                line(g, x, y, x, y - 22, 4, c(255, 255, 255, a));
                 break;
             case "Goku": // ki burst
                 orb(g, x + side * 18, y - i * 8, 10 + t * 4, c(40, 150, 255, a * 2 / 3));
@@ -305,10 +323,6 @@ public class SpecialDamage {
                             y + (int) (Math.sin(at) * (20 + t * 3)), 18, at + 1.6, 5,
                             c(150, 225, 255, a));
                 }
-                break;
-            case "Escanor": // sun pillar
-                orb(g, x, y - 60 + t * 6, 16, c(255, 240, 150, a));
-                flames(g, x, y + 35, 40 + t * 7, t, c(255, 120, 20, a));
                 break;
             case "Broly": // green eruption
                 orb(g, x, y + 20, 12 + t * 5, c(80, 230, 50, a / 2));
