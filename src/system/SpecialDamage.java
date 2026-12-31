@@ -42,7 +42,7 @@ public class SpecialDamage {
     // hits that land DURING the special: {animation tick, % of attack}
     private static int[][] timed(String hero) {
         switch (hero) {
-            case "Saitama": return new int[][] {{44, 30}, {58, 50}}; // punch, air blast
+            case "Saitama": return new int[][] {{44, 30}, {58, 90}}; // punch, air blast
             case "Yuji":    return new int[][] {{33, 10}, {45, 15}, {57, 20}, // Black Flashes
                                                 {86, 15}};                    // Mega Cleave
             case "Frieren": return new int[][] {{66, 5}, {70, 5}, {74, 5}, {78, 5}, // thin shots

@@ -1,5 +1,6 @@
 package ui.RaidEffects;
 
+import entity.Awakening;
 import entity.Unit;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -18,7 +19,8 @@ public class AntiSpiralAwakenEffect {
     private static final Image BEFORE = SpriteLoader.load("assets/enemies/AntiSpiral.png");
     private static final Image AFTER = SpriteLoader.load("assets/enemies/AntiSpiralPhase2.png");
     private static final Image SHEET = SpriteLoader.load("assets/effects/AntiSpiralRift.png");
-    private static final Image SHADOW = shadow(AFTER);
+    private static final Image SHADOW = silhouette(AFTER, Color.BLACK);
+    private static final Image GLARE = silhouette(AFTER, Color.WHITE);
 
     // left and right of each frame, measured on a 1344 x 756 sheet
     private static final int[][] FRAMES = {
@@ -28,6 +30,73 @@ public class AntiSpiralAwakenEffect {
 
     private static final Color RED = new Color(230, 30, 60);
     private static final Color PURPLE = new Color(140, 60, 230);
+
+    // moving particles around him while he fights; call with front = false, then true
+    public static void drawAura(Graphics g, Unit boss, boolean front) {
+        boolean big = ((Awakening) boss).isAwakened();
+        int x = (big ? boss.getX() : boss.getDrawX()) + 30;
+        int floor = (big ? boss.getY() : boss.getDrawY()) + 60;
+        int h = boss.getSpriteHeight();
+        int half = big ? h * 5 / 8 : h * 2 / 5; // about half his width
+        int time = (int) (System.currentTimeMillis() / 33 % 100000);
+
+        if (!front) { // pulsing glow on the floor
+            int r = half + 6 + Math.abs(time % 24 - 12);
+            g.setColor(new Color(140, 60, 230, 70));
+            g.fillOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+            if (big) {
+                g.setColor(new Color(230, 30, 60, 90));
+                g.fillOval(x - r * 2 / 3, floor - r / 8, r * 4 / 3, r / 4);
+            }
+        }
+
+        // rising pixels: every third one passes in front of him
+        int count = big ? 48 : 24;
+        int rise = h + (big ? 30 : 0);
+        for (int i = 0; i < count; i++) {
+            if ((i % 3 == 0) != front) continue;
+            int up = (time * (2 + i % 3) + i * 37) % rise;
+            int px = x + (i * 53) % (half * 2 + 20) - half - 10 + (up / 12 % 2) * 4;
+            int size = (big ? 4 + i % 3 * 2 : 6) * (rise - up / 2) / rise;
+            g.setColor(i % 5 == 0 ? Color.WHITE : big && i % 2 == 0 ? RED : PURPLE);
+            g.fillRect(px, floor - up, Math.max(2, size), Math.max(2, size * (big ? 2 : 1)));
+        }
+
+        // sparks circling him, hidden side drawn behind
+        int orbs = big ? 8 : 3;
+        for (int i = 0; i < orbs; i++) {
+            double a = time * (big ? 0.14 : 0.09) + i * Math.PI * 2 / orbs;
+            if ((Math.sin(a) > 0) != front) continue;
+            for (int tail = big ? 3 : 1; tail >= 0; tail--) {
+                double b = a - tail * 0.17;
+                int size = (big ? 10 : 6) - tail * 2;
+                g.setColor(tail == 0 ? Color.WHITE : tail == 1 && big ? RED : PURPLE);
+                g.fillRect(x + (int) (Math.cos(b) * (half + 14)) - size / 2,
+                        floor - h / 3 + (int) (Math.sin(b) * h / 8) - size / 2, size, size);
+            }
+        }
+
+        if (big && !front && time % 10 < 4) { // red lightning behind him
+            int seed = time / 10;
+            for (int side = -1; side <= 1; side += 2) {
+                int px = x + side * half / 2, py = floor - h / 2;
+                for (int i = 0; i < 6; i++) {
+                    int nx = px + side * (10 + (seed + i) % 3 * 4);
+                    int ny = py - 8 - (seed * 7 + i * 13) % 17 + (i % 2) * 20;
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setStroke(new BasicStroke(6, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
+                    g2.setColor(RED);
+                    g2.drawLine(px, py, nx, ny);
+                    g2.setStroke(new BasicStroke(2));
+                    g2.setColor(Color.WHITE);
+                    g2.drawLine(px, py, nx, ny);
+                    g2.dispose();
+                    px = nx;
+                    py = ny;
+                }
+            }
+        }
+    }
 
     // age goes 0 to TICKS - 1
     public static void draw(Graphics g, Unit boss, int age) {
@@ -42,7 +111,7 @@ public class AntiSpiralAwakenEffect {
         if (age >= 50 && age < 54) { // flash with a black Granzeboma
             g.setColor(age < 52 ? Color.WHITE : RED);
             g.fillRect(-20, 0, 740, 450);
-            drawStanding(g, SHADOW, x - 20, floor, h * 5 / 4);
+            drawStanding(g, SHADOW, x, floor - 150, h); // black shape in the sky
             return;
         }
 
@@ -70,7 +139,7 @@ public class AntiSpiralAwakenEffect {
         int rift = 300 - Math.max(0, t - 20) * 16;
         if (rift > 0) drawFrame(g, 5, x, floor - h / 2, rift);
 
-        int fall = t < 6 ? (6 - t) * 55 : 0; // drops from above
+        int fall = t < 6 ? (6 - t) * 25 : 0; // drops from where the flash showed him
         drawStanding(g, AFTER, x, floor - fall, h);
 
         int land = t - 6;
@@ -96,10 +165,25 @@ public class AntiSpiralAwakenEffect {
 
         if (t >= 10 && age < 86) drawBanner(g, t - 10);
 
-        if (land >= 0 && land < 4) { // impact flash
-            g.setColor(new Color(255, 255, 255, 190 - land * 45));
-            g.fillRect(-20, 0, 740, 450);
+        if (land >= 0 && land < 4) drawImpact(g, x, floor, h, land);
+    }
+
+    // impact frames on landing: black on white, then white on black
+    private static void drawImpact(Graphics g, int x, int floor, int h, int land) {
+        boolean white = land < 2;
+        g.setColor(white ? Color.WHITE : Color.BLACK);
+        g.fillRect(-20, 0, 740, 450);
+        Color ink = white ? Color.BLACK : Color.WHITE;
+        for (int i = 0; i < 28; i++) { // jagged spikes out from his feet
+            double a = i * Math.PI / 14 + land * 0.1;
+            g.setColor(i % 4 == 0 ? RED : ink);
+            for (int r = 190; r < 320 + i % 4 * 100; r += 12) {
+                int size = Math.max(4, 30 - r / 20);
+                g.fillRect(x + (int) (Math.cos(a) * r), floor + (int) (Math.sin(a) * r * 0.6),
+                        size, size);
+            }
         }
+        drawStanding(g, white ? SHADOW : GLARE, x, floor, h);
     }
 
     // screen shake: rumble, then a hard slam when it lands
@@ -165,15 +249,15 @@ public class AntiSpiralAwakenEffect {
         g.drawImage(img, x - w / 2, floor - h, w, h, null);
     }
 
-    // a black copy of a picture, made once
-    private static Image shadow(Image img) {
+    // a one-color copy of a picture, made once
+    private static Image silhouette(Image img, Color color) {
         if (img == null) return null;
         BufferedImage out = new BufferedImage(img.getWidth(null), img.getHeight(null),
                 BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();
         g.drawImage(img, 0, 0, null);
         g.setComposite(AlphaComposite.SrcAtop);
-        g.setColor(Color.BLACK);
+        g.setColor(color);
         g.fillRect(0, 0, out.getWidth(), out.getHeight());
         g.dispose();
         return out;

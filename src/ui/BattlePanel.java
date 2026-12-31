@@ -338,9 +338,12 @@ public class BattlePanel extends JPanel {
         for (Unit u : units) {
             if (battle.getAwakenTimer() > 0 && u instanceof entity.Awakening) continue;
             boolean warlord = u instanceof entity.Warlord && u.isAlive();
+            boolean spiral = u instanceof entity.AntiSpiral && u.isAlive();
             if (warlord) AwakenEffect.drawAura(field, u, false); // behind him
+            if (spiral) AntiSpiralAwakenEffect.drawAura(field, u, false);
             drawUnit(field, u);
             if (warlord) AwakenEffect.drawAura(field, u, true);  // in front
+            if (spiral) AntiSpiralAwakenEffect.drawAura(field, u, true);
         }
 
         for (Unit u : units) drawShot(field, u); 

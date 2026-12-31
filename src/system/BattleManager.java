@@ -234,7 +234,7 @@ public class BattleManager {
         if (picked.isEmpty()) return;
         Unit target = picked.get(0);
 
-        if (a.getMana() >= 100) {
+        if (a.getMana() >= 100 && !(a instanceof AntiSpiral)) {
             if (a.showsBanner()) {
                 a.showSkill(a.getSpecialName());
                 caster = a;
@@ -456,7 +456,10 @@ public class BattleManager {
 
         if (beamTimer == attackTicks() - hitTick) { // the attack lands
             Unit boss = enemies.get(0);
-            if (boss instanceof AntiSpiral) boss.gainMana(20); // no dash
+            if (boss instanceof AntiSpiral) { // no dash
+                if (boss.getMana() >= 100) boss.resetMana();
+                else boss.gainMana(20);
+            }
             else boss.startAttack(beamTargets.get(0));
             for (Unit t : beamTargets) {
                 boss.hit(t, boss.getAttack() * boss.damagePercent() / 100);

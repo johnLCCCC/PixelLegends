@@ -33,43 +33,69 @@ public class AntiSpiralAttackEffect {
 
         int x = boss.getX() + 30;
         int floor = boss.getY() + 60;
-        if (phase2) drawStorm(g, x, floor, targets, tx, ty, age);
-        else drawOrbs(g, x, floor - boss.getSpriteHeight(), targets, age);
+        if (phase2) drawStorm(g, x, floor, boss.getSpriteHeight(), targets, tx, ty, age);
+        else drawOrbs(g, x, floor, boss.getSpriteHeight(), targets, age);
     }
 
-    private static void drawOrbs(Graphics g, int x, int top, List<? extends Unit> targets, int age) {
-        int gx = x - 20, gy = top - 25;
-        dim(g, age < 24 ? Math.min(120, age * 12) : Math.max(0, 120 - (age - 24) * 11));
+        private static void drawOrbs(Graphics g, int x, int floor, int h,
+                List<? extends Unit> targets, int age) {
+            int hx = x - h / 5, hy = floor - h * 3 / 5; // his hands in AntiSpiral.png
+            dim(g, age < 24 ? Math.min(120, age * 12) : Math.max(0, 120 - (age - 24) * 11));
 
-        if (age < 14) { // one galaxy grows above his head
-            galaxy(g, gx, gy, 12 + age * 4, age * 0.5);
-            return;
-        }
-
-        int i = 0;
-        for (Unit u : targets) {
-            int ux = u.getX() + 30;
-            int uy = u.getY() + 60 - u.getSpriteHeight() / 2;
-            if (age < 24) { // it splits and each piece arcs to a hero
-                for (int back = 2; back >= 0; back--) {
-                    double p = Math.max(0, (age - 14) / 10.0 - back * 0.09);
-                    int px = (int) (gx + (ux - gx) * p);
-                    int py = (int) (gy + (uy - gy) * p - Math.sin(Math.PI * p) * (30 + i * 22));
-                    if (back == 0) galaxy(g, px, py, 24, age * 0.9 + i);
-                    else block(g, px, py, 14 - back * 4, PURPLE);
-                }
-            } else { // small galaxy bursts
-                int t = age - 24;
-                if (t < 4) galaxy(g, ux, uy, 34 + t * 8, age);
-                ring(g, ux, uy, 12 + t * 7, 8, t % 2 == 0 ? Color.WHITE : PURPLE);
-                sparks(g, ux, uy, t, 14, 7);
+            if (age < 14) { // one galaxy spins up in his hands
+                shuriken(g, hx, hy, 14 + age * 3, age * 0.6);
+                return;
             }
-            i++;
-        }
-        if (age == 24 || age == 25) flash(g, 110);
-    }
 
-    private static void drawStorm(Graphics g, int x, int floor,
+            int i = 0;
+            for (Unit u : targets) {
+                int ux = u.getX() + 30;
+                int uy = u.getY() + 60 - u.getSpriteHeight() / 2;
+                if (age < 24) { // thrown: fans out, speeds up
+                    for (int back = 3; back >= 0; back--) {
+                        double p = Math.max(0, (age - 14) / 10.0 - back * 0.07);
+                        p *= p;
+                        int px = (int) (hx + (ux - hx) * p);
+                        int py = (int) (hy + (uy - hy) * p
+                                + Math.sin(Math.PI * p) * (i * 45 - 70));
+                        if (back == 0) shuriken(g, px, py, 34, age * 0.6 + i);
+                        else block(g, px, py, 20 - back * 4, PURPLE);
+                    }
+                } else { // slices through and leaves a cut
+                    int t = age - 24;
+                    if (t < 6) shuriken(g, ux - t * 34, uy, 34, age * 0.6 + i);
+                    int tilt = i % 2 == 0 ? 1 : -1;
+                    for (int k = -64; k <= 64 && t < 9; k += 4) {
+                        int size = (18 - t * 2) * (80 - Math.abs(k)) / 80;
+                        block(g, ux + k, uy + tilt * k / 2, size + 6, RED);
+                        block(g, ux + k, uy + tilt * k / 2, size, Color.WHITE);
+                    }
+                    sparks(g, ux, uy, t, 12, 6);
+                }
+                i++;
+            }
+            if (age == 24 || age == 25) flash(g, 110);
+        }
+
+        // a flat four-blade galaxy with a dark outline
+        private static void shuriken(Graphics g, int x, int y, int r, double spin) {
+            for (int pass = 0; pass < 2; pass++) { // outline first, colors on top
+                for (int blade = 0; blade < 4; blade++) {
+                    for (int k = 1; k <= 10; k++) {
+                        double a = blade * Math.PI / 2 + k * 0.12 + spin;
+                        double d = r * k / 10.0;
+                        int size = Math.max(4, r * (13 - k) / 30);
+                        Color c = pass == 0 ? DARK : k < 4 ? Color.WHITE
+                                : k < 7 ? BLUE : k < 9 ? PURPLE : RED;
+                        block(g, x + (int) (Math.cos(a) * d), y + (int) (Math.sin(a) * d * 0.45),
+                                pass == 0 ? size + 8 : size, c);
+                    }
+                }
+            }
+            block(g, x, y, Math.max(8, r / 3), Color.WHITE);
+        }
+
+    private static void drawStorm(Graphics g, int x, int floor, int h,
             List<? extends Unit> targets, int tx, int ty, int age) {
         int bx = x - 170, by = floor - 160; // where the galaxies are crushed
 
@@ -95,15 +121,27 @@ public class AntiSpiralAttackEffect {
 
         dim(g, age < 48 ? Math.min(175, age * 14) : Math.max(0, 175 - (age - 48) * 8));
 
-        if (age < 20) { // two galaxies are dragged in
-            int far = Math.max(0, 14 - age) * 14;
-            galaxy(g, bx - 90 - far, by - 20, 62, age * 0.35);
-            galaxy(g, bx + 120 + far, by - 60, 62, -age * 0.35);
-        } else if (age < 38) { // crushed together
-            int gap = Math.max(0, 37 - age) * 18;
-            galaxy(g, bx - gap, by, 55, age * 0.8);
-            galaxy(g, bx + gap, by, 55, -age * 0.8);
-            sparks(g, bx, by, age - 32, 18, 9);
+        // his upper hands in AntiSpiralPhase2.png
+        int lx = x - h * 36 / 100, rx = x + h * 38 / 100, hy = floor - h * 68 / 100;
+
+        if (age < 20) { // his hands pull two galaxies in
+            double p = Math.min(1, age / 14.0);
+            int ax = (int) (-60 + (lx + 60) * p), cx = (int) (760 + (rx - 760) * p);
+            int ay = (int) (60 + (hy - 60) * p);
+            for (int k = 1; k < 8; k++) { // energy from each hand to its galaxy
+                Color c = k % 2 == age % 2 ? RED : PURPLE;
+                block(g, lx + (ax - lx) * k / 8, hy + (ay - hy) * k / 8, 12, c);
+                block(g, rx + (cx - rx) * k / 8, hy + (ay - hy) * k / 8, 12, c);
+            }
+            galaxy(g, ax, ay, 48, age * 0.35);
+            galaxy(g, cx, ay, 48, -age * 0.35);
+        } else if (age < 38) { // slammed together in front of him
+            double p = Math.max(0, Math.min(1, (age - 32) / 5.0));
+            p *= p;
+            int y = (int) (hy + (by - hy) * p);
+            galaxy(g, (int) (lx + (bx - lx) * p), y, 52, age * 0.8);
+            galaxy(g, (int) (rx + (bx - rx) * p), y, 52, -age * 0.8);
+            if (age >= 36) sparks(g, bx, by, age - 36, 18, 9);
         } else if (age < 44) { // one ball, then thrown
             double p = Math.max(0, (age - 40) / 4.0);
             int px = (int) (bx + (tx - bx) * p);
