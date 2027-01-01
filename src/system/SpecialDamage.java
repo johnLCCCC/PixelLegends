@@ -47,7 +47,7 @@ public class SpecialDamage {
                                                 {86, 15}};                    // Mega Cleave
             case "Frieren": return new int[][] {{66, 5}, {70, 5}, {74, 5}, {78, 5}, // thin shots
                                                 {84, 15},                          // giant beam
-                                                {96, 25}};                         // final impact
+                                                {120, 25}};                         // final impact
             case "Rimuru":  return new int[][] {{53, 10},                    // jaws arrive
                                                 {60, 26},                    // bite
                                                 {64, 8}, {67, 8}, {70, 8}};  // vortex

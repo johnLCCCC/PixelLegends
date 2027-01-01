@@ -15,7 +15,7 @@ import util.SpriteLoader;
 
 // Frieren (Divine): Zoltraak
 public class FrierenEffect {
-    public static final int HIT = 96;          // when the damage lands
+    public static final int HIT = 120;          // when the damage lands
     public static final int TICKS = HIT + 16;  // BattleManager hits 16 ticks before the end
 
     private static final Image HERO = SpriteLoader.load("assets/heroes/Frieren.png");
@@ -126,6 +126,8 @@ public class FrierenEffect {
             double twirl = (1 - grow) * 4; // extra spin while appearing
             drawDeep(g, cx, cy, r, aim, age * (i % 2 == 0 ? 0.1 : -0.1) + twirl, firing, (float) grow);
 
+            
+
             // they all fire thin shots
             if (age >= 66 && age < 80 && (age + i) % 4 < 2) {
                 Unit e = enemies.get(i % enemies.size());
@@ -147,6 +149,7 @@ public class FrierenEffect {
         int bx = staffX + (int) (Math.cos(angle) * mouth);
         int by = staffY + (int) (Math.sin(angle) * mouth);
 
+        
         // 4. the giant Zoltraak
 
         // main circles on the big beam, with kickback when it fires
@@ -189,6 +192,37 @@ public class FrierenEffect {
                 }
             }
             g2.dispose();
+        }
+
+        if (age >= 83 && t < 0) { // gets stronger the longer it fires
+            double power = (age - 83.0) / (HIT - 83); // 0 to 1
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.translate(bx, by);
+            g2.rotate(angle);
+
+            int rings = 1 + (int) (power * 3); // shockwaves running down the beam
+            int tall = 70 + (int) (power * 40);
+            for (int k = 0; k < rings; k++) {
+                int d = (age * 24 + k * 130) % 520 + 30;
+                g2.setColor(k % 2 == 0 ? Color.WHITE : BLUE);
+                for (int i = 0; i < 24; i++) {
+                    double a = i * Math.PI / 12;
+                    g2.fillRect(d + (int) (Math.cos(a) * 14), (int) (Math.sin(a) * tall), 6, 6);
+                }
+            }
+
+            for (int i = 0; i < 6 + (int) (power * 30); i++) { // more and more sparks
+                int d = (age * 35 + i * 97) % 560;
+                int side = (i % 2 == 0 ? 1 : -1) * (55 + scatter(i, 50));
+                g2.setColor(i % 3 == 0 ? Color.WHITE : BLUE);
+                g2.fillRect(d, side, 10 + (int) (power * 20), 4);
+            }
+            g2.dispose();
+
+            if (age % 8 < 2) { // soft pulse that grows
+                g.setColor(new Color(200, 235, 255, (int) (60 * power)));
+                g.fillRect(-20, -20, 740, 490);
+            }
         }
 
         if (age >= 66 && age < 80) { // the orb grows on her staff
@@ -421,12 +455,17 @@ public class FrierenEffect {
         }
         g2.dispose();
 
-        int core = (int) ((firing ? 18 : 10) * grow);
-        g.setColor(new Color(90, 190, 255, 140)); // glow
-        g.fillRect(kx - core / 2 - 3, ky - core / 2 - 3, core + 6, core + 6);
-        g.setColor(Color.WHITE);
-        g.fillRect(kx - core / 2, ky - core / 2, core, core);
+        if (firing) { // soft glow and a thin sparkle, only while shooting
+            g.setColor(new Color(90, 190, 255, 90));
+            g.fillOval(kx - 9, ky - 9, 18, 18);
+            g.setColor(new Color(220, 245, 255, 180));
+            g.fillOval(kx - 5, ky - 5, 10, 10);
+            g.setColor(Color.WHITE);
+            g.fillRect(kx - 12, ky - 1, 24, 2); // sideways ray
+            g.fillRect(kx - 1, ky - 12, 2, 24); // up and down ray
+        }
     }
+
     // her magic circle sprite, light = the bright half of the picture
     private static void drawCircle(Graphics g, int x, int y, int r, double spin, boolean light) {
         if (r < 6 || CIRCLE == null) return;
@@ -477,6 +516,18 @@ public class FrierenEffect {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.translate(x, y);
         g2.rotate(angle);
+        if (frame == 2 || frame == 3) { // trim the petals off the start
+            int r = half * 6 / 10;      // size of the round start
+            int c = head / 6;           // its center
+            int flare = head;           // where the beam reaches full width
+
+            java.awt.geom.Area shape = new java.awt.geom.Area(
+                    new java.awt.geom.Ellipse2D.Double(c - r, -r, r * 2, r * 2));
+            shape.add(new java.awt.geom.Area(new java.awt.Polygon(
+                    new int[]{c, flare, length, length, flare, c},
+                    new int[]{-r, -half, -half, half, half, r}, 6)));
+            g2.clip(shape);
+        }
         g2.drawImage(SHEET, -head / 3, -half, head * 2 / 3, half, f[0], f[1], cap, f[3], null);
         if (length > head) {
             g2.drawImage(SHEET, head * 2 / 3, -half, length, half, cap, f[1], f[2], f[3], null);
@@ -531,7 +582,7 @@ public class FrierenEffect {
     // rumble while the circles fire, hard slam on the hit
     public static int shake(int age) {
         int power = age >= 66 && age < 80 ? 2
-                : age >= 80 && age < HIT ? 4
+                : age >= 80 && age < HIT ? 4 + (age - 80) / 7
                 : age >= HIT && age < HIT + 14 ? HIT + 16 - age : 0;
         return age % 2 == 0 ? power : -power;
     }
