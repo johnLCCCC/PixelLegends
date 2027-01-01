@@ -53,6 +53,7 @@ public class BattleManager {
     private int awakenTimer = 0;
     private int deathTimer = 0;
     private boolean deathDone = false;
+    private int heroTurns = 0; // hero turns since the boss last acted (raids)
     private final SpecialDamage specialDamage = new SpecialDamage();
 
     public BattleManager(PlayerData player) {
@@ -63,10 +64,13 @@ public class BattleManager {
 
     public void update() {
         // waits for the last attack or special to finish before he dies
-        if (raid != null && !deathDone && turnTimer == 0 && caster == null
+        if (raid != null && !deathDone && caster == null
                 && !specialDamage.isActive() && bossFinished()) {
             if (deathTimer == 0) deathTimer = deathTicks();
             else if (--deathTimer == 0) deathDone = true;
+            for (Hero h : heroes) h.tick(); // so heroes don't freeze mid-attack
+            for (Enemy e : enemies) e.tick();
+            specialDamage.tickPopups();
             return;
         }
         if (shakeTimer > 0) shakeTimer--;
@@ -218,6 +222,22 @@ public class BattleManager {
     }
 
     private void takeTurn() {
+        if (raid != null) {
+            heroLine.removeIf(u -> !u.isAlive() || !heroes.contains(u));
+            long alive = heroes.stream().filter(h -> h.isAlive()).count();
+            if (heroTurns >= Math.min(3, alive)) { // boss turn
+                heroTurns = 0;
+                act(enemies.get(0));
+            } else {
+                if (heroLine.isEmpty()) {
+                    enemyLine.clear();
+                    newRound();
+                }
+                heroTurns++;
+                act(heroLine.remove(0));
+            }
+            return;
+        }
         heroLine.removeIf(u -> !u.isAlive() || !heroes.contains(u));
         enemyLine.removeIf(u -> !u.isAlive());
 
@@ -349,6 +369,7 @@ public class BattleManager {
             enemies.add(new Enemy(wave, 545, 305));
         }
         enemyNext = false;
+        heroTurns = 0;
         if (!heroLine.isEmpty()) enemyLine.addAll(enemies); // round carries over
     }
 
@@ -404,6 +425,7 @@ public class BattleManager {
             if (h.isAlive()) h.healPercent(30);
         }
         awakenTimer = AwakenEffect.TICKS; // both cutscenes are 90 ticks
+        heroTurns = 3;
     }
 
     public RaidBoss getRaidBoss() { return raidBoss; }

@@ -2,7 +2,7 @@ package entity;
 
 public class Warlord extends Enemy implements Awakening {
     public Warlord(double scale, int x, int y) {
-        super("Warlord", (int) (1400 * scale), (int) (30 * scale), 60, x, y);
+        super("Warlord", (int) (4200 * scale), (int) (30 * scale), 60, x, y);
     }
 
     private boolean awakened;

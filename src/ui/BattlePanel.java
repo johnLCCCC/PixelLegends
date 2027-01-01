@@ -386,7 +386,29 @@ public class BattlePanel extends JPanel {
             if (spiral) {
                 AntiSpiralAttackEffect.draw(field, boss, ((entity.Awakening) boss).isAwakened(),
                         battle.getBeamTargets(), battle.getBeamAge());
-            } else {
+                int age = battle.getBeamAge();
+                if (((entity.Awakening) boss).isAwakened() && age >= 48) { // Phase 2 hit
+                    for (Unit u : battle.getBeamTargets()) {
+                        Image img = sprite(u);
+                        int h = u.getSpriteHeight();
+                        int w = img != null ? img.getWidth(null) * h / img.getHeight(null) : 60;
+                        int left = u.getDrawX() + 30 - w / 2;
+                        int top = u.getDrawY() + 60 - h;
+
+                        if (img != null) { // dark outline so they stand out
+                            Image dark = tint(u, img, Color.BLACK);
+                            field.drawImage(dark, left - 4, top, w, h, null);
+                            field.drawImage(dark, left + 4, top, w, h, null);
+                            field.drawImage(dark, left, top - 4, w, h, null);
+                            field.drawImage(dark, left, top + 4, w, h, null);
+                        }
+                        drawUnit(field, u); // hero, HP bar and damage number
+                        if (img != null && age / 3 % 2 == 0) { // red flash
+                            field.drawImage(tint(u, img, Color.RED), left, top, w, h, null);
+                        }
+                    }
+                }
+                            } else {
                 BeamEffect.draw(field, boss, battle.getBeamTargets(), battle.getBeamAge());
             }
         }

@@ -13,14 +13,15 @@ import util.SpriteLoader;
 
 // Anti Spiral's death: red cracks, white flash, then a spiral pixel burst
 public class AntiSpiralDeathEffect {
-    public static final int TICKS = 60;
-    private static final int BREAK = 34; // tick when he shatters
+    public static final int TICKS = 46;
+    private static final int BREAK = 20; // tick when he shatters
 
     private static final Image SMALL = SpriteLoader.load("assets/enemies/AntiSpiral.png");
     private static final Image BIG = SpriteLoader.load("assets/enemies/AntiSpiralPhase2.png");
 
     private static final Color RED = new Color(230, 30, 60);
     private static final Color PURPLE = new Color(140, 60, 230);
+    
 
     // age goes 0 to TICKS - 1
     public static void draw(Graphics g, Unit boss, int age) {

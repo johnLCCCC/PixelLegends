@@ -44,15 +44,15 @@ public class AntiSpiralAwakenEffect {
         if (!front) { // pulsing glow on the floor
             int r = half + 6 + Math.abs(time % 24 - 12);
             g.setColor(new Color(140, 60, 230, 70));
-            g.fillOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+            blockOval(g, x, floor, r, r / 5);
             if (big) {
                 g.setColor(new Color(230, 30, 60, 90));
-                g.fillOval(x - r * 2 / 3, floor - r / 8, r * 4 / 3, r / 4);
+                blockOval(g, x, floor, r * 2 / 3, r / 8);
             }
         }
 
         // rising pixels: every third one passes in front of him
-        int count = big ? 48 : 24;
+        int count = big ? 28 : 24;
         int rise = h + (big ? 30 : 0);
         for (int i = 0; i < count; i++) {
             if ((i % 3 == 0) != front) continue;
@@ -64,7 +64,7 @@ public class AntiSpiralAwakenEffect {
         }
 
         // sparks circling him, hidden side drawn behind
-        int orbs = big ? 8 : 3;
+        int orbs = big ? 4 : 3;
         for (int i = 0; i < orbs; i++) {
             double a = time * (big ? 0.14 : 0.09) + i * Math.PI * 2 / orbs;
             if ((Math.sin(a) > 0) != front) continue;
@@ -96,6 +96,15 @@ public class AntiSpiralAwakenEffect {
                     py = ny;
                 }
             }
+        }
+    }
+
+    // a flat oval built from 4 pixel rows, so its edge is stepped
+    private static void blockOval(Graphics g, int x, int y, int rx, int ry) {
+        for (int dy = -ry / 4 * 4; dy < ry; dy += 4) {
+            double n = (dy + 2) / (double) Math.max(1, ry);
+            int half = (int) (rx * Math.sqrt(Math.max(0, 1 - n * n))) / 8 * 8;
+            g.fillRect(x - half, y + dy, half * 2, 4);
         }
     }
 
@@ -145,15 +154,17 @@ public class AntiSpiralAwakenEffect {
 
         int land = t - 6;
         if (land >= 0 && land < 14) { // shockwave rings and rocks
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setStroke(new BasicStroke(6));
             for (int i = 0; i < 3; i++) {
                 int r = land * 32 - i * 55;
                 if (r <= 0) continue;
-                g2.setColor(i == 0 ? Color.WHITE : i == 1 ? RED : PURPLE);
-                g2.drawOval(x - r, floor - r / 5, r * 2, r * 2 / 5);
+                g.setColor(i == 0 ? Color.WHITE : i == 1 ? RED : PURPLE);
+                int dots = Math.max(24, r * 3 / 5);
+                for (int k = 0; k < dots; k++) { // ring made of squares
+                    double d = k * Math.PI * 2 / dots;
+                    int px = x + (int) (Math.cos(d) * r), py = floor + (int) (Math.sin(d) * r / 5);
+                    g.fillRect((px - 4) / 4 * 4, (py - 4) / 4 * 4, 8, 8);
+                }
             }
-            g2.dispose();
 
             for (int i = 0; i < 22; i++) {
                 int px = x + ((i * 47) % 30 - 15) * land;

@@ -4,7 +4,7 @@ public class AntiSpiral extends Enemy implements Awakening {
     private boolean awakened;
 
     public AntiSpiral(double scale, int x, int y) {
-        super("AntiSpiral", (int) (1820 * scale), (int) (39 * scale), 60, x, y);
+        super("AntiSpiral", (int) (5460 * scale), (int) (39 * scale), 60, x, y);
     }
 
     @Override

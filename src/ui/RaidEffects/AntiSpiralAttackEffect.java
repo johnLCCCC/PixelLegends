@@ -120,17 +120,11 @@ public class AntiSpiralAttackEffect {
         g2.translate(x, y);
         g2.scale(1, 0.5);
         g2.setColor(new Color(230, 30, 60, 140)); // glow so the black lines show
-        g2.fillOval(-r, -r, r * 2, r * 2);
+        disc(g2, 0, 0, r, g2.getColor());
         double k = CIRCLE.getWidth(null) / 1774.0;
-        for (int which = 1; which >= 0; which--) { // swirl behind, sigil on top
-            int left = which == 0 ? 15 : 902, top = which == 0 ? 5 : 13;
-            int size = which == 0 ? r : r * 5 / 4;
-            Graphics2D g3 = (Graphics2D) g2.create();
-            g3.rotate(which == 0 ? spin : -spin * 1.5);
-            g3.drawImage(CIRCLE, -size, -size, size, size, (int) (left * k), (int) (top * k),
-                    (int) ((left + 840) * k), (int) ((top + 840) * k), null);
-            g3.dispose();
-        }
+        g2.rotate(spin); // one design only, so it reads clearly
+        g2.drawImage(CIRCLE, -r, -r, r, r, (int) (15 * k), (int) (5 * k),
+                (int) (855 * k), (int) (845 * k), null);
         g2.dispose();
         for (int i = 0; i < 24; i++) { // bright rim so the dark art reads
             double a = i * Math.PI / 12 + spin;
@@ -332,15 +326,13 @@ public class AntiSpiralAttackEffect {
             double back = Math.atan2(by - y, bx - x); // toward the source
 
             for (int i = 0; i < 12; i++) { // burst, flickers every tick
-                double a = i * Math.PI / 6 + t % 2 * 0.26;
-                int reach = i % 2 == 0 ? 58 : 36;
-                for (int r = 12; r < reach; r += 6) {
+                double a = i * Math.PI / 6 + t / 3 % 2 * 0.26;
+                int reach = i % 2 == 0 ? 58 : 46;
+                for (int r = 34; r < reach; r += 6) { // starts outside the hero
                     block(g, x + (int) (Math.cos(a) * r), y + (int) (Math.sin(a) * r),
-                            Math.max(4, 20 - r / 4), t % 2 == 0 ? Color.WHITE : RED);
+                            8, t / 3 % 2 == 0 ? Color.WHITE : RED);
                 }
             }
-            disc(g, x, y, 30 + t % 2 * 8, DARK); // dark ring so the hero stands out
-            disc(g, x, y, 22 + t % 2 * 8, Color.WHITE);
 
             for (int i = 0; i < 8; i++) { // debris splashing back off them
                 double a = back + (i % 2 == 0 ? 1 : -1) * (0.5 + i * 0.12);
@@ -363,11 +355,6 @@ public class AntiSpiralAttackEffect {
 
         g.setColor(new Color(8, 0, 20, (int) (190 * fade)));
         g.fillRect(-20, 0, 740, 450);
-        if (t % 6 < 2) { // red pulse
-            g.setColor(new Color(230, 30, 60, (int) (50 * fade)));
-            g.fillRect(-20, 0, 740, 450);
-        }
-
         for (int i = 0; i < 60; i++) { // stars streaking past
             int speed = 14 + i % 4 * 10;
             int x = 720 - Math.floorMod(i * 97 + t * speed, 760);
@@ -419,8 +406,8 @@ public class AntiSpiralAttackEffect {
     public static int shake(boolean phase2, int age) {
         int power;
         if (!phase2) power = age >= 24 && age < 32 ? 32 - age : 0;
-        else power = age >= 44 && age < 62 ? 64 - age
-                : age >= 32 && age < 44 ? 5 : age >= 8 && age < 20 ? 3 : 0;
+        else power = age >= 44 && age < 62 ? (64 - age) / 2
+                : age >= 32 && age < 44 ? 3 : age >= 8 && age < 20 ? 2 : 0;
         return age % 2 == 0 ? power : -power;
     }
 

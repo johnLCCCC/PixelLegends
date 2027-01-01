@@ -98,14 +98,16 @@ public class FrierenEffect {
         BufferedImage hits = new BufferedImage(234, 150, BufferedImage.TYPE_INT_ARGB);
         Graphics2D p = hits.createGraphics();
 
-        // 3. nine circles appear one by one in an arc
-        for (int i = 0; i < 9 && t < 12; i++) {
-            int open = age - (36 + i * 3);
+        // 3. five circles appear one by one in an arc.
+        for (int i = 0; i < 5 && t < 12; i++) {
+            int open = age - (36 + i * 6);
             if (open < 0) continue;
-            double a = Math.toRadians(165 + i * 22);
+            double a = Math.toRadians(165 + i * 45);
             int cx = x + 15 + (int) (Math.cos(a) * 125);
             int cy = y - 10 + (int) (Math.sin(a) * 120);
-            int r = (26 + i % 2 * 7) * Math.min(4, open + 1) / 4;
+            double grow = Math.min(1, (open + 1) / 10.0); // 0 to 1 in 10 ticks
+            grow = 1 - (1 - grow) * (1 - grow);           // fast first, then settles
+            int r = (int) ((39 + i % 2 * 6) * grow);
             if (t >= 6) { // shatter into shards
                 for (int k = 0; k < 7; k++) {
                     double b = k * Math.PI * 2 / 7 + i;
@@ -117,7 +119,12 @@ public class FrierenEffect {
                 }
                 continue;
             }
-            drawCircle(g, cx, cy, r, age * (i % 2 == 0 ? 0.1 : -0.1), true);
+            Unit target = enemies.get(i % enemies.size());
+            double aim = Math.atan2(target.getY() + 60 - target.getSpriteHeight() / 2 - cy,
+                    target.getX() + 30 - cx);
+            boolean firing = age >= 66 && age < 80 && (age + i) % 4 < 2;
+            double twirl = (1 - grow) * 4; // extra spin while appearing
+            drawDeep(g, cx, cy, r, aim, age * (i % 2 == 0 ? 0.1 : -0.1) + twirl, firing, (float) grow);
 
             // they all fire thin shots
             if (age >= 66 && age < 80 && (age + i) % 4 < 2) {
@@ -135,14 +142,38 @@ public class FrierenEffect {
             g.drawImage(HERO, x - w / 2, feet - h, w, h, null);
         }
 
+        int kick = age >= 80 && t < 0 ? Math.max(age % 4 < 2 ? 5 : 0, 30 - (age - 80) * 4) : 0;
+        int mouth = 135 - kick; // beam starts just past the 3rd circle
+        int bx = staffX + (int) (Math.cos(angle) * mouth);
+        int by = staffY + (int) (Math.sin(angle) * mouth);
+
         // 4. the giant Zoltraak
+
+        // main circles on the big beam, with kickback when it fires
+        for (int k = 0; k < 3 && t < 0; k++) {
+            int open = age - (68 + k * 3);
+            if (open < 0) continue;
+            double grow = Math.min(1, (open + 1) / 8.0); // small to full size
+            int r = (int) ((120 - k * 20) * grow);       // big, medium, small
+            int far = 20 + k * 25 - kick;                // close together
+
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.translate(staffX + Math.cos(angle) * far, staffY + Math.sin(angle) * far);
+            g2.rotate(angle);
+            g2.scale(0.45, 1); // seen from the side
+            double spin = age * (k % 2 == 0 ? 0.15 : -0.2);
+            drawCircle(g2, 0, 0, r, spin, false);    // dark copy, shows on the white beam
+            drawCircle(g2, 0, 0, r - 6, spin, true); // bright copy on top
+            g2.dispose();
+        }
+
         if (age >= 80 && t < 0) {
             int length = (reach + 300) * Math.min(6, age - 79) / 6;
             drawBeam(g, age < 83 ? 2 : 3, staffX, staffY, angle, length, age % 4 < 2 ? 3.6 : 3.2);
         } else if (t >= 6 && t < 9) {
-            drawBeam(g, 4, staffX, staffY, angle, reach + 300, 3);
+            drawBeam(g, 4, bx, by, angle, reach + 300, 3);
         } else if (t >= 9 && t < 12) {
-            drawBeam(g, 5, staffX, staffY, angle, reach + 300, 2.5);
+            drawBeam(g, 5, bx, by, angle, reach + 300, 2.5);
         }
 
         if (age >= 83 && t < 0) { // two smooth ribbons spiraling around the beam
@@ -152,24 +183,11 @@ public class FrierenEffect {
             g2.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             for (int side = -1; side <= 1; side += 2) {
                 g2.setColor(side < 0 ? Color.WHITE : BLUE);
-                for (int d = 40; d < reach + 200; d += 10) {
+                for (int d = mouth; d < reach + 200; d += 10) {
                     g2.drawLine(d, (int) (side * Math.sin(d * 0.045 - age * 0.9) * 70),
                             d + 10, (int) (side * Math.sin((d + 10) * 0.045 - age * 0.9) * 70));
                 }
             }
-            g2.dispose();
-        }
-
-        // three barrel circles the beam goes through
-        for (int k = 0; k < 3 && t < 0; k++) {
-            int open = age - (68 + k * 3);
-            if (open < 0) continue;
-            int far = 45 + k * 55 + k * k * 5;
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.translate(staffX + Math.cos(angle) * far, staffY + Math.sin(angle) * far);
-            g2.rotate(angle);
-            g2.scale(0.3, 1); // seen from the side
-            drawCircle(g2, 0, 0, (38 + k * 18) * Math.min(4, open + 1) / 4, age * 0.15, true);
             g2.dispose();
         }
 
@@ -383,6 +401,32 @@ public class FrierenEffect {
         }
     }
 
+    // two tilted layers facing the target; fades in and kicks back when firing
+    private static void drawDeep(Graphics g, int x, int y, int r,
+            double aim, double spin, boolean firing, float grow) {
+        int kick = firing ? 10 : 0;
+        int kx = x - (int) (Math.cos(aim) * kick);
+        int ky = y - (int) (Math.sin(aim) * kick);
+
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, grow)); // fade in
+        g2.translate(kx, ky);
+        g2.rotate(aim);
+        g2.scale(0.5, 1); // tilted, so it faces the enemy
+        drawCircle(g2, 0, 0, r, spin, true);                       // back layer
+        drawCircle(g2, r * 2 / 3, 0, r * 3 / 5, -spin * 1.5, true); // front layer
+        if (firing) { // flash on each shot
+            g2.setColor(new Color(220, 245, 255, 90));
+            g2.fillOval(-r, -r, r * 2, r * 2);
+        }
+        g2.dispose();
+
+        int core = (int) ((firing ? 18 : 10) * grow);
+        g.setColor(new Color(90, 190, 255, 140)); // glow
+        g.fillRect(kx - core / 2 - 3, ky - core / 2 - 3, core + 6, core + 6);
+        g.setColor(Color.WHITE);
+        g.fillRect(kx - core / 2, ky - core / 2, core, core);
+    }
     // her magic circle sprite, light = the bright half of the picture
     private static void drawCircle(Graphics g, int x, int y, int r, double spin, boolean light) {
         if (r < 6 || CIRCLE == null) return;
